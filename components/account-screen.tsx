@@ -17,14 +17,14 @@ const groups = [
     items: [
       ["wallet-outline", "Wallet", "₦8,450"],
       ["navigate-outline", "Trip history", ""],
-      ["shield-checkmark-outline", "Documents", "Verified"],
+      ["document-text-outline", "Documents", "Verified"],
     ],
   },
   {
     title: "Account",
     items: [
       ["person-outline", "Personal information", ""],
-      ["chatbox-outline", "Notifications", ""],
+      ["notification-outline", "Notifications", ""],
     ],
   },
   {
@@ -64,7 +64,7 @@ export function AccountScreen() {
           <Text style={styles.driverVerified}>
             <Ionicons
               name="checkmark-circle-outline"
-              size={19}
+              size={10}
               color={colors.green}
             />{" "}
             Verified driver · <Text style={styles.driverStar}>★</Text> 4.9
@@ -83,14 +83,14 @@ export function AccountScreen() {
                   index < group.items.length - 1 && styles.accountRowDivider,
                 ]}
               >
-                <Ionicons name={icon} size={21} color={colors.muted} />
+                <Ionicons name={icon} size={16} color={colors.muted} />
                 <Text style={styles.accountRowLabel}>{label}</Text>
                 {detail ? (
                   <Text style={styles.accountRowDetail}>{detail}</Text>
                 ) : null}
                 <Ionicons
                   name="chevron-forward"
-                  size={25}
+                  size={16}
                   color={colors.muted}
                 />
               </TouchableOpacity>
