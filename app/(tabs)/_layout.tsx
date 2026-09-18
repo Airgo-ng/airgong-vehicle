@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "../../lib/icons";
 import { Tabs } from "expo-router";
 
 const tabs = [
@@ -13,6 +13,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
+        animation: "shift",
         headerShown: false,
         tabBarActiveTintColor: "#0d0795",
         tabBarInactiveTintColor: "#8d8d87",

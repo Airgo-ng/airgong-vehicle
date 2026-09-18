@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "../lib/icons";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useState } from "react";
 import { colors, styles } from "./theme";

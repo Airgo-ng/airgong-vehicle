@@ -1,13 +1,15 @@
 // @ts-nocheck
 // @ts-nocheck
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "../lib/icons";
 import { useRouter } from "expo-router";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { RideRequestCard } from "./ride-request-card";
 import { colors, responsive, styles } from "./theme";
+import { useWallet } from "../context/wallet-context";
 
 export function RequestsScreen() {
   const router = useRouter();
+  const { balance } = useWallet();
 
   const goBack = () => {
     if (router.canGoBack()) {
@@ -44,7 +46,9 @@ export function RequestsScreen() {
         >
           <Ionicons name="wallet-outline" size={24} color={colors.green} />
           <View style={styles.walletSummaryCopy}>
-            <Text style={styles.walletSummaryTitle}>Wallet ₦8,450</Text>
+            <Text style={styles.walletSummaryTitle}>
+              Wallet ₦{balance.toLocaleString()}
+            </Text>
             <Text style={styles.walletSummarySub}>
               Airgo takes ₦385 when you accept
             </Text>

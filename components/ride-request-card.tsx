@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "../lib/icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { colors, styles } from "./theme";
 import { AcceptedTripScreen } from "./accepted-trip-screen";
+import { useRide } from "../context/ride-context";
 
 export function RideRequestCard({
   variant = "first",
@@ -20,6 +21,7 @@ export function RideRequestCard({
 }) {
   const router = useRouter();
   const isSecond = variant === "second";
+  const { fare, setFare } = useRide();
   const distance = isSecond ? "2.1 km · 8 min" : "5.7 km · 18 min";
   const pickup = isSecond
     ? "Ahmadu Bello Way, Kaduna"
@@ -75,15 +77,19 @@ export function RideRequestCard({
         <View style={styles.divider} />
         <Text style={styles.priceLabel}>Your price for this trip</Text>
         <View style={styles.priceRow}>
-          {["₦3,500", "₦4,000", "₦4,500"].map((price, index) => (
+          {[3500, 4000, 4500].map((price) => (
             <TouchableOpacity
               key={price}
-              style={[styles.price, index === 0 && styles.selectedPrice]}
+              onPress={() => setFare(price)}
+              style={[styles.price, fare === price && styles.selectedPrice]}
             >
               <Text
-                style={[styles.priceText, index === 0 && styles.selectedText]}
+                style={[
+                  styles.priceText,
+                  fare === price && styles.selectedText,
+                ]}
               >
-                {price}
+                ₦{price.toLocaleString()}
               </Text>
             </TouchableOpacity>
           ))}
@@ -92,13 +98,18 @@ export function RideRequestCard({
           placeholder="₦  Enter another amount"
           placeholderTextColor="#999"
           style={styles.customPrice}
+          keyboardType="numeric"
+          onChangeText={(value) => {
+            const next = Number(value.replace(/[^0-9]/g, ""));
+            if (next > 0) setFare(next);
+          }}
         />
         <TouchableOpacity
           style={[styles.bidButton, isSubmitting && styles.bidButtonLoading]}
           onPress={submitBid}
           disabled={isSubmitting}
           accessibilityRole="button"
-          accessibilityLabel="Send ₦3,500 bid"
+          accessibilityLabel={`Send ₦${fare.toLocaleString()} bid`}
         >
           {isSubmitting ? (
             <>
@@ -106,7 +117,9 @@ export function RideRequestCard({
               <Text style={styles.bidText}>Sending bid...</Text>
             </>
           ) : (
-            <Text style={styles.bidText}>Send ₦3,500 bid</Text>
+            <Text style={styles.bidText}>
+              Send ₦{fare.toLocaleString()} bid
+            </Text>
           )}
         </TouchableOpacity>
       </View>
@@ -123,7 +136,9 @@ export function RideRequestCard({
             <View style={styles.successCircle}>
               <Ionicons name="checkmark" size={28} color={colors.green} />
             </View>
-            <Text style={styles.bidSentTitle}>Bid sent · ₦3,500</Text>
+            <Text style={styles.bidSentTitle}>
+              Bid sent · ₦{fare.toLocaleString()}
+            </Text>
             <Text style={styles.bidSentCopy}>
               The passenger is comparing bids. You will be notified if they
               accept or send you a price.
@@ -172,7 +187,7 @@ export function RideRequestCard({
               </View>
             </View>
             <Text style={styles.offerIntro}>
-              You asked ₦3,500 · Sarah offers
+              You asked ₦{fare.toLocaleString()} · Sarah offers
             </Text>
             <Text style={styles.offerAmount}>₦3,000</Text>
             <Text style={styles.offerMeta}>
