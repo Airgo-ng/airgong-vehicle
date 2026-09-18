@@ -120,7 +120,7 @@ export function HomeScreen() {
             </Animated.View>
           )}
           <View style={styles.wallet}>
-            <Ionicons name="wallet-outline" size={19} color={colors.white} />
+            <Ionicons name="wallet-outline" size={23} color={colors.white} />
             <View style={{ marginLeft: 22 }}>
               <Text style={styles.walletLabel}>Wallet</Text>
               <Text style={styles.walletValue}>
