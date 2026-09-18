@@ -1,6 +1,33 @@
 import type { ComponentType } from 'react'
 import type { LucideProps } from 'lucide-react-native'
-import { AlertCircle, ArrowLeft, Banknote, Bell, BuildingComplex, CircleUser, Check, CheckCircle, ChevronRight, Circle, CircleDot, FileText, Image, Landmark, MapPin, MessageSquare, Navigation, Phone, RefreshCw, ShieldCheck, Star, User, Wallet, X, Car, Grid3X3 } from 'lucide-react-native'
+import {
+  AlertCircle,
+  ArrowLeft,
+  Banknote,
+  Bell,
+  BuildingComplex,
+  CircleUser,
+  CircleCheck,
+  CheckCircle,
+  ChevronRight,
+  Circle,
+  CircleDot,
+  FileText,
+  Image,
+  Landmark,
+  MapPin,
+  MessageSquare,
+  Navigation,
+  Phone,
+  RefreshCw,
+  ShieldCheck,
+  Star,
+  User,
+  Wallet,
+  X,
+  Car,
+  Grid3X3,
+} from "lucide-react-native";
 
 type IconName = string
 type Props = LucideProps & { name: IconName }
@@ -18,7 +45,7 @@ const iconMap: Record<string, ComponentType<LucideProps>> = {
   "chatbubble-outline": MessageSquare,
   "chatbox-outline": MessageSquare,
   "notification-outline": Bell,
-  checkmark: Check,
+  checkmark: CircleCheck,
   "checkmark-circle-outline": CheckCircle,
   "chevron-forward": ChevronRight,
   close: X,
