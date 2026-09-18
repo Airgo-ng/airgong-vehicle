@@ -19,7 +19,7 @@ export function HistoryScreen() {
   return (
     <View style={styles.historyPage}>
       <View style={styles.historyHeader}>
-        <Ionicons name="arrow-back" size={32} color={colors.ink} />
+        <Ionicons name="arrow-back" size={24} color={colors.ink} />
         <Text style={styles.historyTitle}>Trip history</Text>
       </View>
       <ScrollView

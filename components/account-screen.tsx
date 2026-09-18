@@ -2,6 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { colors, styles } from "./theme";
+import { useWallet } from "../context/wallet-context";
 
 const groups = [
   {
@@ -36,6 +37,19 @@ const groups = [
 ] as const;
 
 export function AccountScreen() {
+  const { balance } = useWallet();
+  const accountGroups = groups.map((group) =>
+    group.title === "Driving"
+      ? {
+          ...group,
+          items: group.items.map((item) =>
+            item[1] === "Wallet"
+              ? ([item[0], item[1], `₦${balance.toLocaleString()}`] as const)
+              : item,
+          ),
+        }
+      : group,
+  );
   return (
     <ScrollView
       style={styles.accountPage}
@@ -57,7 +71,7 @@ export function AccountScreen() {
           </Text>
         </View>
       </View>
-      {groups.map((group) => (
+      {accountGroups.map((group) => (
         <View key={group.title}>
           <Text style={styles.accountSectionTitle}>{group.title}</Text>
           <View style={styles.accountGroup}>
@@ -69,7 +83,7 @@ export function AccountScreen() {
                   index < group.items.length - 1 && styles.accountRowDivider,
                 ]}
               >
-                <Ionicons name={icon} size={27} color={colors.muted} />
+                <Ionicons name={icon} size={21} color={colors.muted} />
                 <Text style={styles.accountRowLabel}>{label}</Text>
                 {detail ? (
                   <Text style={styles.accountRowDetail}>{detail}</Text>

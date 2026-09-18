@@ -7,7 +7,7 @@ export function PaymentProcessingScreen() {
   return (
     <View style={styles.processingScreen}>
       <View style={styles.processingIcon}>
-        <Ionicons name="refresh" size={38} color={colors.navy} />
+        <Ionicons name="refresh" size={30} color={colors.navy} />
       </View>
       <Text style={styles.processingTitle}>Confirming your payment</Text>
       <Text style={styles.processingCopy}>
@@ -30,7 +30,7 @@ export function TopUpSuccessScreen({
     <View style={styles.resultScreen}>
       <View style={styles.resultContent}>
         <View style={styles.successResultIcon}>
-          <Ionicons name="checkmark" size={38} color={colors.green} />
+          <Ionicons name="checkmark" size={30} color={colors.green} />
         </View>
         <Text style={styles.resultTitle}>You are ready to work</Text>
         <Text style={styles.resultCopy}>

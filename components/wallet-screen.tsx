@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { colors, styles } from "./theme";
 import { TopUpWalletScreen } from "./top-up-wallet-screen";
+import { useWallet } from "../context/wallet-context";
 
 const transactions = [
   ["Top up", "Today, 8:12 am", "+ ₦5,000", true],
@@ -14,13 +15,18 @@ const transactions = [
 
 export function WalletScreen() {
   const [showTopUp, setShowTopUp] = useState(false);
-  const walletBalance = 320;
+  const { balance: walletBalance, addFunds } = useWallet();
   const minimumBalance = 1000;
   const isInactive = walletBalance < minimumBalance;
   const amountNeeded = minimumBalance - walletBalance;
 
   if (showTopUp)
-    return <TopUpWalletScreen onBack={() => setShowTopUp(false)} />;
+    return (
+      <TopUpWalletScreen
+        onBack={() => setShowTopUp(false)}
+        onBalanceChange={addFunds}
+      />
+    );
 
   return (
     <View style={styles.walletPage}>
@@ -50,7 +56,7 @@ export function WalletScreen() {
               name={
                 isInactive ? "alert-circle-outline" : "checkmark-circle-outline"
               }
-              size={25}
+              size={20}
               color={isInactive ? colors.white : "#75e1ae"}
             />
             <Text style={styles.activeText}>
@@ -65,7 +71,7 @@ export function WalletScreen() {
             <View style={styles.warningTitleRow}>
               <Ionicons
                 name="alert-circle-outline"
-                size={28}
+                size={22}
                 color={colors.alert}
               />
               <Text style={styles.warningTitle}>
@@ -90,7 +96,7 @@ export function WalletScreen() {
           <View style={styles.infoTitleRow}>
             <Ionicons
               name="shield-checkmark-outline"
-              size={28}
+              size={22}
               color={colors.navy}
             />
             <Text style={styles.infoTitle}>How your wallet works</Text>

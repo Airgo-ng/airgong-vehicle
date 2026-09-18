@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -17,6 +18,7 @@ export function RideRequestCard({
 }: {
   variant?: "first" | "second";
 }) {
+  const router = useRouter();
   const isSecond = variant === "second";
   const distance = isSecond ? "2.1 km · 8 min" : "5.7 km · 18 min";
   const pickup = isSecond
@@ -63,7 +65,7 @@ export function RideRequestCard({
         </View>
         <View style={styles.routeRow}>
           <View style={styles.routeIcon}>
-            <Ionicons name="location-outline" size={29} color={colors.muted} />
+            <Ionicons name="location-outline" size={22} color={colors.muted} />
           </View>
           <View>
             <Text style={styles.routeLabel}>DROP OFF</Text>
@@ -211,7 +213,12 @@ export function RideRequestCard({
         animationType="slide"
         onRequestClose={() => setShowAcceptedTrip(false)}
       >
-        <AcceptedTripScreen />
+        <AcceptedTripScreen
+          onBackHome={() => {
+            setShowAcceptedTrip(false);
+            router.replace("/(tabs)");
+          }}
+        />
       </Modal>
     </>
   );

@@ -8,6 +8,7 @@ import {
   TopUpFailureSheet,
   TopUpSuccessScreen,
 } from "./top-up-result-screen";
+import { useWallet } from "../context/wallet-context";
 
 const amounts = [2000, 5000, 10000];
 const methods = [
@@ -22,10 +23,10 @@ const methods = [
 
 export function TopUpWalletScreen({
   onBack,
-  onSuccess = () => {},
+  onBalanceChange,
 }: {
   onBack: () => void;
-  onSuccess?: (amount: number) => void;
+  onBalanceChange?: (amount: number) => void;
 }) {
   const [amount, setAmount] = useState(5000);
   const [selectedMethod, setSelectedMethod] = useState(0);
@@ -33,7 +34,7 @@ export function TopUpWalletScreen({
   const [paymentState, setPaymentState] = useState<
     "idle" | "processing" | "success" | "failure"
   >("idle");
-  const walletBalance = 320;
+  const { balance: walletBalance } = useWallet();
   const balanceAfter = walletBalance + amount;
 
   if (paymentState === "processing") return <PaymentProcessingScreen />;
@@ -43,7 +44,7 @@ export function TopUpWalletScreen({
         amount={amount}
         balance={walletBalance + amount}
         onDone={() => {
-          onSuccess?.(amount);
+          onBalanceChange?.(amount);
           onBack();
         }}
       />
@@ -65,7 +66,7 @@ export function TopUpWalletScreen({
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Ionicons name="arrow-back" size={32} color={colors.ink} />
+          <Ionicons name="arrow-back" size={24} color={colors.ink} />
         </TouchableOpacity>
         <Text style={styles.topUpTitle}>Top up wallet</Text>
         <View style={styles.topUpHeaderSpacer} />
@@ -115,7 +116,7 @@ export function TopUpWalletScreen({
             >
               <Ionicons
                 name={method.icon}
-                size={34}
+                size={24}
                 color={selectedMethod === index ? colors.navy : colors.muted}
               />
               <View style={styles.paymentCopy}>

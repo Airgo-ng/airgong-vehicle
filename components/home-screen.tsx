@@ -4,9 +4,11 @@ import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
 import { RideRequestCard } from "./ride-request-card";
 import { colors, responsive, styles } from "./theme";
+import { useWallet } from "../context/wallet-context";
 
 export function HomeScreen() {
   const router = useRouter();
+  const { balance } = useWallet();
   return (
     <ScrollView
       style={styles.page}
@@ -28,7 +30,7 @@ export function HomeScreen() {
             <Text style={styles.vehicle}>Golden · Sedan · EU466JKA</Text>
           </View>
           <View style={styles.rating}>
-            <Ionicons name="star" size={20} color={colors.yellow} />
+            <Ionicons name="star" size={17} color={colors.yellow} />
             <Text style={styles.ratingText}>4.9</Text>
           </View>
         </View>
@@ -49,10 +51,10 @@ export function HomeScreen() {
           </View>
         </View>
         <View style={styles.wallet}>
-          <Ionicons name="wallet-outline" size={24} color={colors.white} />
+          <Ionicons name="wallet-outline" size={19} color={colors.white} />
           <View style={{ marginLeft: 22 }}>
             <Text style={styles.walletLabel}>Wallet</Text>
-            <Text style={styles.walletValue}>₦8,450</Text>
+            <Text style={styles.walletValue}>₦{balance.toLocaleString()}</Text>
           </View>
           <Text style={styles.topUp}>Top up</Text>
         </View>
