@@ -1,7 +1,9 @@
 // @ts-nocheck
 import { Ionicons } from "../lib/icons";
+import { useRouter } from "expo-router";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { colors, styles } from "./theme";
+
 
 const trips = [
   ["Wuse 2 → Jabi Motor Park", "Sarah A. · Today, 7:40 am", "₦3,500", "5.0"],
@@ -15,11 +17,30 @@ const trips = [
   ["Wuse 2 → Airport Rd", "Chidi O. · Sep 12, 2:05 pm", "₦4,200", "4.0"],
 ];
 
+
 export function HistoryScreen() {
+
+  const router = useRouter();
+
+  const goBack = () => {
+  if (router.canGoBack()) {
+    router.back();
+  } else {
+    router.replace("/(tabs)");
+  }
+};
+
   return (
     <View style={styles.historyPage}>
       <View style={styles.historyHeader}>
-        <Ionicons name="arrow-back" size={24} color={colors.ink} />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          onPress={goBack}
+          hitSlop={12}
+        >
+          <Ionicons name="arrow-back" size={24} color={colors.ink} />
+        </TouchableOpacity>
         <Text style={styles.historyTitle}>Trip history</Text>
       </View>
       <ScrollView

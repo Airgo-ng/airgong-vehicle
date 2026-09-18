@@ -61,7 +61,7 @@ export const styles = StyleSheet.create({
   header: {
     backgroundColor: colors.white,
     paddingHorizontal: 32,
-    paddingTop: 54,
+    paddingTop: 59,
     paddingBottom: 28,
   },
   headerRow: {
@@ -69,7 +69,7 @@ export const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  logo: { fontSize: 20, fontWeight: "800", letterSpacing: -1.4 },
+  logo: { fontSize: 25, fontWeight: "800", letterSpacing: -1.4 },
   logoAccent: { color: colors.yellow },
   profileRow: { flexDirection: "row", alignItems: "center", marginTop: 48 },
   avatar: {
