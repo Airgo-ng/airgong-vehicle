@@ -35,7 +35,7 @@ const iconMap: Record<string, ComponentType<LucideProps>> = {
   "wallet-outline": Wallet,
   "call-outline": Phone,
   "car-outline": Car,
-  "document-text-outline": FileText,
+  "document-outline": FileText,
   "ellipsis-horizontal": Circle,
 };
 

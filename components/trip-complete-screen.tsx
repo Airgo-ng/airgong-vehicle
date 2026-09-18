@@ -8,7 +8,7 @@ export function TripCompleteScreen({ onBack }: { onBack?: () => void }) {
     <View style={styles.completeScreen}>
       <View style={styles.completeContent}>
         <View style={styles.completeIcon}>
-          <Ionicons name="checkmark" size={32} color={colors.green} />
+          <Ionicons name="checkmark" size={20} color={colors.green} />
         </View>
         <Text style={styles.completeAmount}>₦2,670 earned</Text>
         <Text style={styles.completeSubtitle}>
@@ -35,8 +35,9 @@ export function TripCompleteScreen({ onBack }: { onBack?: () => void }) {
               <Ionicons
                 key={star}
                 name="star"
-                size={30}
+                size={15}
                 color={colors.yellow}
+                fill={'goldenrod'}
               />
             ))}
           </View>
