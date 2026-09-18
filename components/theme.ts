@@ -72,8 +72,8 @@ export const styles = StyleSheet.create({
   logoAccent: { color: colors.yellow },
   profileRow: { flexDirection: "row", alignItems: "center", marginTop: 48 },
   avatar: {
-    width: 96,
-    height: 96,
+    width: 80,
+    height: 80,
     borderRadius: 48,
     backgroundColor: colors.avatar,
   },
@@ -85,9 +85,9 @@ export const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: -1,
   },
-  vehicle: { color: colors.muted, fontSize: 16, marginTop: 5 },
+  vehicle: { color: colors.muted, fontSize: 13, marginTop: 5 },
   rating: { flexDirection: "row", alignItems: "center", gap: 8 },
-  ratingText: { fontSize: 20, color: colors.ink },
+  ratingText: { fontSize: 17, color: colors.ink },
   content: { padding: 20, gap: 16 },
   onlineCard: {
     backgroundColor: colors.mint,
