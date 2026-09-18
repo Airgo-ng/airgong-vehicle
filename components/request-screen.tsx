@@ -1,10 +1,22 @@
 // @ts-nocheck
+// @ts-nocheck
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { RideRequestCard } from "./ride-request-card";
 import { colors, responsive, styles } from "./theme";
 
 export function RequestsScreen() {
+  const router = useRouter();
+
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)");
+    }
+  };
+
   return (
     <View style={styles.requestsPage}>
       <ScrollView contentContainerStyle={{ paddingBottom: 18 }}>
@@ -14,7 +26,12 @@ export function RequestsScreen() {
             { paddingHorizontal: responsive.horizontal },
           ]}
         >
-          <TouchableOpacity accessibilityLabel="Go back">
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={goBack}
+            hitSlop={12}
+          >
             <Ionicons name="arrow-back" size={24} color={colors.ink} />
           </TouchableOpacity>
           <Text style={styles.requestsTitle}>Ride requests</Text>
