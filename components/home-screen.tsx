@@ -62,7 +62,7 @@ export function HomeScreen() {
               <Text style={styles.vehicle}>Golden · Sedan · EU466JKA</Text>
             </View>
             <View style={styles.rating}>
-              <Ionicons name="star" size={17} color={colors.yellow} />
+              <Ionicons name="star" size={14} color={colors.yellow} />
               <Text style={styles.ratingText}>4.9</Text>
             </View>
           </View>
@@ -98,7 +98,7 @@ export function HomeScreen() {
                       {
                         translateX: switchProgress.interpolate({
                           inputRange: [0, 1],
-                          outputRange: [0, 40],
+                          outputRange: [0, 23],
                         }),
                       },
                     ],
