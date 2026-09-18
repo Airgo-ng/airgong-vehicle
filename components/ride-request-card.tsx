@@ -134,7 +134,7 @@ export function RideRequestCard({
           <View style={styles.bidSentSheet}>
             <View style={styles.sheetHandle} />
             <View style={styles.successCircle}>
-              <Ionicons name="checkmark" size={28} color={colors.green} />
+              <Ionicons name="checkmark" size={20} color={colors.green} />
             </View>
             <Text style={styles.bidSentTitle}>
               Bid sent · ₦{fare.toLocaleString()}
@@ -196,7 +196,7 @@ export function RideRequestCard({
             <View style={styles.acceptNotice}>
               <Ionicons
                 name="shield-checkmark-outline"
-                size={27}
+                size={19}
                 color={colors.navy}
               />
               <Text style={styles.acceptNoticeText}>
