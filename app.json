@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Airgo Driver",
+    "slug": "airgo-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "airgo-driver",
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true }
+  }
+}
