@@ -3,9 +3,24 @@ import { Ionicons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
 import { useState } from "react";
 import { colors, styles } from "./theme";
+import { TripCompleteScreen } from "./trip-complete-screen";
 
 export function AcceptedTripScreen({ onMessage }: { onMessage?: () => void }) {
+  const [driverArrived, setDriverArrived] = useState(false);
   const [tripStarted, setTripStarted] = useState(false);
+  const [tripEnded, setTripEnded] = useState(false);
+
+  if (tripEnded) {
+    return (
+      <TripCompleteScreen
+        onBack={() => {
+          setTripEnded(false);
+          setTripStarted(false);
+          setDriverArrived(false);
+        }}
+      />
+    );
+  }
 
   return (
     <View style={styles.tripScreen}>
@@ -51,12 +66,26 @@ export function AcceptedTripScreen({ onMessage }: { onMessage?: () => void }) {
         </View>
         <TouchableOpacity
           style={styles.arrivedButton}
-          onPress={() => setTripStarted((current) => !current)}
+          onPress={() => {
+            if (tripStarted) setTripEnded(true);
+            else if (driverArrived) setTripStarted(true);
+            else setDriverArrived(true);
+          }}
           accessibilityRole="button"
-          accessibilityLabel={tripStarted ? "End trip" : "Start trip"}
+          accessibilityLabel={
+            tripStarted
+              ? "End trip"
+              : driverArrived
+                ? "Start trip"
+                : "I have arrived"
+          }
         >
           <Text style={styles.arrivedText}>
-            {tripStarted ? "End trip" : "Start trip"}
+            {tripStarted
+              ? "End trip"
+              : driverArrived
+                ? "Start trip"
+                : "I have arrived"}
           </Text>
         </TouchableOpacity>
       </View>
