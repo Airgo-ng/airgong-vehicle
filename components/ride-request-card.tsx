@@ -3,12 +3,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { colors, styles } from "./theme";
+import { AcceptedTripScreen } from "./accepted-trip-screen";
 
 export function RideRequestCard({
   variant = "first",
@@ -25,79 +27,192 @@ export function RideRequestCard({
     : "Kigo Road, Dadi Riba, Kaduna North";
   const timer = isSecond ? "1:14" : "0:42";
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showBidSent, setShowBidSent] = useState(false);
+  const [showAcceptancePreview, setShowAcceptancePreview] = useState(false);
+  const [showAcceptedTrip, setShowAcceptedTrip] = useState(false);
 
   const submitBid = () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
-    setTimeout(() => setIsSubmitting(false), 1200);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setShowBidSent(true);
+    }, 1200);
   };
 
   return (
-    <View style={styles.request}>
-      <View style={styles.requestTop}>
-        <Ionicons name="navigate-outline" size={23} color={colors.navy} />
-        <Text style={styles.requestTitle}>{distance}</Text>
-        <Text style={styles.timer}>{timer}</Text>
-      </View>
-      <View style={styles.routeRow}>
-        <View style={styles.routeIcon}>
-          <Ionicons
-            name="radio-button-on-outline"
-            size={19}
-            color={colors.muted}
-          />
+    <>
+      <View style={styles.request}>
+        <View style={styles.requestTop}>
+          <Ionicons name="navigate-outline" size={23} color={colors.navy} />
+          <Text style={styles.requestTitle}>{distance}</Text>
+          <Text style={styles.timer}>{timer}</Text>
         </View>
-        <View>
-          <Text style={styles.routeLabel}>PICKUP</Text>
-          <Text style={styles.routeText}>{pickup}</Text>
+        <View style={styles.routeRow}>
+          <View style={styles.routeIcon}>
+            <Ionicons
+              name="radio-button-on-outline"
+              size={19}
+              color={colors.muted}
+            />
+          </View>
+          <View>
+            <Text style={styles.routeLabel}>PICKUP</Text>
+            <Text style={styles.routeText}>{pickup}</Text>
+          </View>
         </View>
-      </View>
-      <View style={styles.routeRow}>
-        <View style={styles.routeIcon}>
-          <Ionicons name="location-outline" size={29} color={colors.muted} />
+        <View style={styles.routeRow}>
+          <View style={styles.routeIcon}>
+            <Ionicons name="location-outline" size={29} color={colors.muted} />
+          </View>
+          <View>
+            <Text style={styles.routeLabel}>DROP OFF</Text>
+            <Text style={styles.routeText}>{dropoff}</Text>
+          </View>
         </View>
-        <View>
-          <Text style={styles.routeLabel}>DROP OFF</Text>
-          <Text style={styles.routeText}>{dropoff}</Text>
-        </View>
-      </View>
-      <View style={styles.divider} />
-      <Text style={styles.priceLabel}>Your price for this trip</Text>
-      <View style={styles.priceRow}>
-        {["₦3,500", "₦4,000", "₦4,500"].map((price, index) => (
-          <TouchableOpacity
-            key={price}
-            style={[styles.price, index === 0 && styles.selectedPrice]}
-          >
-            <Text
-              style={[styles.priceText, index === 0 && styles.selectedText]}
+        <View style={styles.divider} />
+        <Text style={styles.priceLabel}>Your price for this trip</Text>
+        <View style={styles.priceRow}>
+          {["₦3,500", "₦4,000", "₦4,500"].map((price, index) => (
+            <TouchableOpacity
+              key={price}
+              style={[styles.price, index === 0 && styles.selectedPrice]}
             >
-              {price}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text
+                style={[styles.priceText, index === 0 && styles.selectedText]}
+              >
+                {price}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <TextInput
+          placeholder="₦  Enter another amount"
+          placeholderTextColor="#999"
+          style={styles.customPrice}
+        />
+        <TouchableOpacity
+          style={[styles.bidButton, isSubmitting && styles.bidButtonLoading]}
+          onPress={submitBid}
+          disabled={isSubmitting}
+          accessibilityRole="button"
+          accessibilityLabel="Send ₦3,500 bid"
+        >
+          {isSubmitting ? (
+            <>
+              <ActivityIndicator color={colors.ink} size="small" />
+              <Text style={styles.bidText}>Sending bid...</Text>
+            </>
+          ) : (
+            <Text style={styles.bidText}>Send ₦3,500 bid</Text>
+          )}
+        </TouchableOpacity>
       </View>
-      <TextInput
-        placeholder="₦  Enter another amount"
-        placeholderTextColor="#999"
-        style={styles.customPrice}
-      />
-      <TouchableOpacity
-        style={[styles.bidButton, isSubmitting && styles.bidButtonLoading]}
-        onPress={submitBid}
-        disabled={isSubmitting}
-        accessibilityRole="button"
-        accessibilityLabel="Send ₦3,500 bid"
+
+      <Modal
+        visible={showBidSent}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowBidSent(false)}
       >
-        {isSubmitting ? (
-          <>
-            <ActivityIndicator color={colors.ink} size="small" />
-            <Text style={styles.bidText}>Sending bid...</Text>
-          </>
-        ) : (
-          <Text style={styles.bidText}>Send ₦3,500 bid</Text>
-        )}
-      </TouchableOpacity>
-    </View>
+        <View style={styles.bidSentOverlay}>
+          <View style={styles.bidSentSheet}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.successCircle}>
+              <Ionicons name="checkmark" size={28} color={colors.green} />
+            </View>
+            <Text style={styles.bidSentTitle}>Bid sent · ₦3,500</Text>
+            <Text style={styles.bidSentCopy}>
+              The passenger is comparing bids. You will be notified if they
+              accept or send you a price.
+            </Text>
+            <TouchableOpacity
+              style={styles.otherRequestsButton}
+              onPress={() => setShowBidSent(false)}
+            >
+              <Text style={styles.otherRequestsText}>See other requests</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowBidSent(false)}>
+              <Text style={styles.withdrawText}>Withdraw my bid</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => {
+                setShowBidSent(false);
+                setTimeout(() => setShowAcceptancePreview(true), 250);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Preview when passenger accepts"
+            >
+              <Text style={styles.acceptancePreviewText}>
+                Preview when passenger accepts
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showAcceptancePreview}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowAcceptancePreview(false)}
+      >
+        <View style={styles.bidSentOverlay}>
+          <View style={styles.acceptanceSheet}>
+            <View style={styles.sheetHandle} />
+            <View style={styles.passengerRow}>
+              <View style={styles.passengerAvatar} />
+              <View>
+                <Text style={styles.passengerName}>Sarah A.</Text>
+                <Text style={styles.passengerMeta}>
+                  ★ 4.8 · Wuse 2 to Jabi Motor Park
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.offerIntro}>
+              You asked ₦3,500 · Sarah offers
+            </Text>
+            <Text style={styles.offerAmount}>₦3,000</Text>
+            <Text style={styles.offerMeta}>
+              ₦500 less than your bid · you receive ₦2,670 after the 11% charge
+            </Text>
+            <View style={styles.acceptNotice}>
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={27}
+                color={colors.navy}
+              />
+              <Text style={styles.acceptNoticeText}>
+                Accepting locks the fare. Airgo pays you 1 hour after the trip
+                ends.
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.otherRequestsButton}
+              onPress={() => {
+                setShowAcceptancePreview(false);
+                setShowAcceptedTrip(true);
+              }}
+            >
+              <Text style={styles.otherRequestsText}>Accept ₦3,000</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.declineButton}
+              onPress={() => setShowAcceptancePreview(false)}
+            >
+              <Text style={styles.declineText}>Decline</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showAcceptedTrip}
+        animationType="slide"
+        onRequestClose={() => setShowAcceptedTrip(false)}
+      >
+        <AcceptedTripScreen />
+      </Modal>
+    </>
   );
 }
