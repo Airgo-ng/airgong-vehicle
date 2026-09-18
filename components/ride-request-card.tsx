@@ -1,6 +1,13 @@
 // @ts-nocheck
 import { Ionicons } from "@expo/vector-icons";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { colors, styles } from "./theme";
 
 export function RideRequestCard({
@@ -17,6 +24,14 @@ export function RideRequestCard({
     ? "Kaduna Central Market"
     : "Kigo Road, Dadi Riba, Kaduna North";
   const timer = isSecond ? "1:14" : "0:42";
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const submitBid = () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setTimeout(() => setIsSubmitting(false), 1200);
+  };
+
   return (
     <View style={styles.request}>
       <View style={styles.requestTop}>
@@ -67,8 +82,21 @@ export function RideRequestCard({
         placeholderTextColor="#999"
         style={styles.customPrice}
       />
-      <TouchableOpacity style={styles.bidButton}>
-        <Text style={styles.bidText}>Send ₦3,500 bid</Text>
+      <TouchableOpacity
+        style={[styles.bidButton, isSubmitting && styles.bidButtonLoading]}
+        onPress={submitBid}
+        disabled={isSubmitting}
+        accessibilityRole="button"
+        accessibilityLabel="Send ₦3,500 bid"
+      >
+        {isSubmitting ? (
+          <>
+            <ActivityIndicator color={colors.ink} size="small" />
+            <Text style={styles.bidText}>Sending bid...</Text>
+          </>
+        ) : (
+          <Text style={styles.bidText}>Send ₦3,500 bid</Text>
+        )}
       </TouchableOpacity>
     </View>
   );
