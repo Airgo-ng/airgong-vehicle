@@ -1,8 +1,5 @@
-import { Text, View } from "react-native";
+import { AccountScreen } from "../../components/account-screen";
+
 export default function AccountRoute() {
-  return (
-    <View>
-      <Text>Account</Text>
-    </View>
-  );
+  return <AccountScreen />;
 }

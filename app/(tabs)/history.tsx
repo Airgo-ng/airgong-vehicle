@@ -1,8 +1,5 @@
-import { Text, View } from "react-native";
+import { HistoryScreen } from "../../components/history-screen";
+
 export default function HistoryRoute() {
-  return (
-    <View>
-      <Text>Trip history</Text>
-    </View>
-  );
+  return <HistoryScreen />;
 }

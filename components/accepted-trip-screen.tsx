@@ -5,21 +5,19 @@ import { useState } from "react";
 import { colors, styles } from "./theme";
 import { TripCompleteScreen } from "./trip-complete-screen";
 
-export function AcceptedTripScreen({ onMessage }: { onMessage?: () => void }) {
+export function AcceptedTripScreen({
+  onMessage,
+  onBackHome,
+}: {
+  onMessage?: () => void;
+  onBackHome?: () => void;
+}) {
   const [driverArrived, setDriverArrived] = useState(false);
   const [tripStarted, setTripStarted] = useState(false);
   const [tripEnded, setTripEnded] = useState(false);
 
   if (tripEnded) {
-    return (
-      <TripCompleteScreen
-        onBack={() => {
-          setTripEnded(false);
-          setTripStarted(false);
-          setDriverArrived(false);
-        }}
-      />
-    );
+    return <TripCompleteScreen onBack={onBackHome} />;
   }
 
   return (

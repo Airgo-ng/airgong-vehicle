@@ -1,8 +1,5 @@
-import { Text, View } from "react-native";
+import { WalletScreen } from "../../components/wallet-screen";
+
 export default function WalletRoute() {
-  return (
-    <View>
-      <Text>Wallet</Text>
-    </View>
-  );
+  return <WalletScreen />;
 }
