@@ -1,9 +1,12 @@
 // @ts-nocheck
 import { Ionicons } from "@expo/vector-icons";
 import { Text, TouchableOpacity, View } from "react-native";
+import { useState } from "react";
 import { colors, styles } from "./theme";
 
 export function AcceptedTripScreen({ onMessage }: { onMessage?: () => void }) {
+  const [tripStarted, setTripStarted] = useState(false);
+
   return (
     <View style={styles.tripScreen}>
       <View style={styles.mapArea}>
@@ -20,8 +23,16 @@ export function AcceptedTripScreen({ onMessage }: { onMessage?: () => void }) {
         </View>
       </View>
       <View style={styles.tripSheet}>
-        <Text style={styles.tripTitle}>Pick up Sarah in 4 min</Text>
-        <Text style={styles.tripAddress}>Ibrahim Otaru Saliu Cres, Wuse 2</Text>
+        <Text style={styles.tripTitle}>
+          {tripStarted
+            ? "Heading to Jabi Motor Park"
+            : "Pick up Sarah in 4 min"}
+        </Text>
+        <Text style={styles.tripAddress}>
+          {tripStarted
+            ? "14 min · arriving about 11:26 am"
+            : "Ibrahim Otaru Saliu Cres, Wuse 2"}
+        </Text>
         <View style={styles.tripPassengerRow}>
           <View style={styles.tripAvatar} />
           <View style={styles.tripPassengerCopy}>
@@ -38,8 +49,15 @@ export function AcceptedTripScreen({ onMessage }: { onMessage?: () => void }) {
             <Text style={styles.tripSecondaryText}>Message</Text>
           </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.arrivedButton}>
-          <Text style={styles.arrivedText}>I have arrived</Text>
+        <TouchableOpacity
+          style={styles.arrivedButton}
+          onPress={() => setTripStarted((current) => !current)}
+          accessibilityRole="button"
+          accessibilityLabel={tripStarted ? "End trip" : "Start trip"}
+        >
+          <Text style={styles.arrivedText}>
+            {tripStarted ? "End trip" : "Start trip"}
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
