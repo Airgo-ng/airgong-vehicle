@@ -33,7 +33,7 @@ export function WalletScreen() {
       <View style={styles.walletHeader}>
         <Text style={styles.walletLogo}>
           Airgo<Text style={styles.logoAccent}>.</Text>
-          <Text style={styles.walletLogoAccent}>ng</Text> wallet
+          <Text style={styles.walletLogoAccent}>ng</Text>&nbsp; wallet
         </Text>
         <View style={styles.profilePill}>
           <View style={styles.profilePhoto} />
@@ -56,7 +56,7 @@ export function WalletScreen() {
               name={
                 isInactive ? "alert-circle-outline" : "checkmark-circle-outline"
               }
-              size={20}
+              size={15}
               color={isInactive ? colors.white : "#75e1ae"}
             />
             <Text style={styles.activeText}>
@@ -71,7 +71,7 @@ export function WalletScreen() {
             <View style={styles.warningTitleRow}>
               <Ionicons
                 name="alert-circle-outline"
-                size={22}
+                size={15}
                 color={colors.alert}
               />
               <Text style={styles.warningTitle}>
@@ -96,7 +96,7 @@ export function WalletScreen() {
           <View style={styles.infoTitleRow}>
             <Ionicons
               name="shield-checkmark-outline"
-              size={22}
+              size={16}
               color={colors.navy}
             />
             <Text style={styles.infoTitle}>How your wallet works</Text>
