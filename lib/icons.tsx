@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Banknote,
   Box,
+  BuildingComplex,
   BusFront,
   Check,
   CheckCircle,
@@ -66,6 +67,8 @@ const iconMap: Record<string, ComponentType<LucideProps>> = {
   "bus-outline": BusFront,
   "checkmark-outline": Check,
   "checkmark-circle": CheckCircle,
+  "person-outline": User,
+  "home-outline": BuildingComplex,
 };
 
 export function Ionicons({ name, ...props }: Props) {
