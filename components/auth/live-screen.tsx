@@ -90,7 +90,7 @@ export function FundWalletScreen() {
           onPress={() => router.back()}
           style={walletStyles.back}
         >
-          <Ionicons name="arrow-back" size={34} color="#202020" />
+          <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
         <View style={walletStyles.progress}>
           {[0, 1, 2, 3].map((step) => (
@@ -103,11 +103,11 @@ export function FundWalletScreen() {
           accept jobs.
         </Text>
         <View style={walletStyles.info}>
-          <Text style={walletStyles.infoText}>
-            • Keep at least ₦1,000 to stay active\n\n• 11% is taken each time
-            you accept a job\n\n• Passengers pay your fare directly, in cash or
+          {/* <Text style={walletStyles.infoText}>
+            • Keep at least ₦1,000 to stay active • 11% is taken each time
+            you accept a job• Passengers pay your fare directly, in cash or
             transfer\n\n• Cancelled jobs are refunded to your wallet
-          </Text>
+          </Text> */}
         </View>
         <Text style={walletStyles.label}>How much to start with?</Text>
         <View style={walletStyles.amount}>
@@ -156,37 +156,37 @@ const walletStyles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#fff" },
   page: { flex: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 66 },
   back: { width: 40, height: 42, justifyContent: "center", marginBottom: 22 },
-  progress: { flexDirection: "row", gap: 12, marginBottom: 56 },
+  progress: { flexDirection: "row", gap: 12, marginBottom: 20 },
   progressItem: {
     flex: 1,
     height: 8,
     borderRadius: 5,
     backgroundColor: "#080891",
   },
-  title: { color: "#1f1f1f", fontSize: 56, lineHeight: 65, fontWeight: "600" },
-  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 20 },
+  title: { color: "#1f1f1f", fontSize: 30, lineHeight: 38, fontWeight: "600" },
+  subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 10 },
   info: {
     backgroundColor: "#e7e8f3",
     borderRadius: 24,
     padding: 24,
     marginTop: 48,
   },
-  infoText: { color: "#70706c", fontSize: 26, lineHeight: 36 },
-  label: { color: "#70706c", fontSize: 27, marginTop: 48 },
+  infoText: { color: "#70706c", fontSize: 17, lineHeight: 25 },
+  label: { color: "#70706c", fontSize: 17, marginTop: 48 },
   amount: {
-    height: 145,
+    height: 100,
     borderWidth: 3,
     borderColor: "#080891",
     borderRadius: 18,
     justifyContent: "center",
-    paddingHorizontal: 30,
+    paddingHorizontal: 20,
     marginTop: 22,
   },
-  amountText: { color: "#1f1f1f", fontSize: 58, fontWeight: "600" },
+  amountText: { color: "#1f1f1f", fontSize: 30, fontWeight: "600" },
   choices: { flexDirection: "row", gap: 16, marginTop: 20 },
   choice: {
     flex: 1,
-    height: 68,
+    height: 40,
     borderWidth: 2,
     borderColor: "#deded9",
     borderRadius: 36,
@@ -194,17 +194,17 @@ const walletStyles = StyleSheet.create({
     justifyContent: "center",
   },
   selected: { backgroundColor: "#e7e8f3", borderColor: "#080891" },
-  choiceText: { fontSize: 25, color: "#222" },
+  choiceText: { fontSize: 15, color: "#222" },
   selectedText: { color: "#080891" },
-  actions: { marginTop: "auto", alignItems: "center", gap: 48 },
+  actions: { marginTop: "auto", alignItems: "center", gap: 25 },
   primary: {
     width: "100%",
-    minHeight: 104,
+    minHeight: 70,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryText: { color: "#111", fontSize: 31 },
-  secondaryText: { color: "#080891", fontSize: 31 },
+  primaryText: { color: "#111", fontSize: 20 },
+  secondaryText: { color: "#080891", fontSize: 20 },
 });
