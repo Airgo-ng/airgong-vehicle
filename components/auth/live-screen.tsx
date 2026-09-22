@@ -9,7 +9,7 @@ export default function LiveScreen() {
       <View style={styles.page}>
         <View style={styles.content}>
           <View style={styles.icon}>
-            <Ionicons name="checkmark" size={46} color="#178f5d" />
+            <Ionicons name="checkmark" size={20} color="#178f5d" />
           </View>
           <Text style={styles.title}>You are live on Airgo</Text>
           <Text style={styles.subtitle}>
@@ -38,45 +38,45 @@ export default function LiveScreen() {
 }
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#f8f9fb" },
-  page: { flex: 1, paddingHorizontal: 32, paddingTop: 176, paddingBottom: 66 },
+  page: { flex: 1, paddingHorizontal: 32, paddingTop: 40, paddingBottom: 66 },
   content: { alignItems: "center" },
   icon: {
-    width: 144,
-    height: 144,
-    borderRadius: 72,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: "#e7f5ee",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 38,
+    marginBottom: 20,
     borderWidth: 3,
     borderColor: "#178f5d",
   },
   title: {
     color: "#1c1c1c",
-    fontSize: 56,
-    lineHeight: 66,
+    fontSize: 30,
+    lineHeight: 38,
     fontWeight: "600",
     letterSpacing: -1.6,
     textAlign: "center",
   },
   subtitle: {
     color: "#70706c",
-    fontSize: 30,
-    lineHeight: 42,
-    marginTop: 30,
+    fontSize: 17,
+    lineHeight: 25,
+    marginTop: 10,
     textAlign: "center",
   },
   actions: { marginTop: "auto", alignItems: "center", gap: 48 },
   primary: {
     width: "100%",
-    minHeight: 104,
+    minHeight: 70,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryText: { color: "#111", fontSize: 31 },
-  secondaryText: { color: "#080891", fontSize: 31 },
+  primaryText: { color: "#111", fontSize: 20, fontWeight: "500" },
+  secondaryText: { color: "#080891", fontSize: 16, fontWeight: "500" },
 });
 
 export function FundWalletScreen() {
