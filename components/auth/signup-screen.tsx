@@ -32,7 +32,7 @@ export function SignupScreen() {
           }
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={34} color="#202020" />
+          <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
         <View style={styles.progress} accessibilityLabel="Step 1 of 5">
           {steps.map((step) => (
@@ -129,7 +129,7 @@ function Field({
           disabled={!onTrailingPress}
         >
           {trailingIcon && (
-            <Ionicons name={trailingIcon} size={28} color="#92928f" />
+            <Ionicons name={trailingIcon} size={20} color="#92928f" />
           )}
         </Pressable>
       </View>
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 22,
   },
-  progress: { flexDirection: "row", gap: 12, marginBottom: 56 },
+  progress: { flexDirection: "row", gap: 12, marginBottom: 20 },
   progressItem: {
     flex: 1,
     height: 8,
@@ -156,17 +156,17 @@ const styles = StyleSheet.create({
   progressActive: { backgroundColor: "#080891" },
   title: {
     color: "#1f1f1f",
-    fontSize: 56,
+    fontSize: 30,
     lineHeight: 65,
     fontWeight: "600",
-    letterSpacing: -1.8,
+    letterSpacing: -0.1,
   },
-  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 20 },
-  form: { gap: 28, marginTop: 52 },
+  subtitle: { color: "#72726e", fontSize: 18, lineHeight: 25, marginTop: 2 },
+  form: { gap: 28, marginTop: 30 },
   field: { gap: 14 },
-  label: { color: "#8b8b87", fontSize: 20, lineHeight: 24 },
+  label: { color: "#8b8b87", fontSize: 15, lineHeight: 24 },
   inputWrap: {
-    minHeight: 94,
+    minHeight: 30,
     borderWidth: 2,
     borderColor: "#deded9",
     borderRadius: 17,
@@ -175,14 +175,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   activeInput: { borderColor: "#080891" },
-  input: { flex: 1, color: "#242424", fontSize: 30, paddingVertical: 12 },
+  input: { flex: 1, color: "#242424", fontSize: 16, paddingVertical: 12 },
   continueButton: {
-    minHeight: 104,
+    minHeight: 70,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
     marginTop: 70,
   },
-  continueText: { color: "#171717", fontSize: 31, fontWeight: "500" },
+  continueText: { color: "#171717", fontSize: 20, fontWeight: "500" },
 });
