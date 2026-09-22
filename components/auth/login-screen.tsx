@@ -46,7 +46,7 @@ export function LoginScreen() {
             label="PASSWORD"
             placeholder="•••••••••"
             secureTextEntry={!showPassword}
-            trailingIcon={showPassword ? "eye-outline" : "eye-off-outline"}
+            trailingIcon={showPassword ? "eye-off-outline" : "eye-outline"}
             onTrailingPress={() => setShowPassword((visible) => !visible)}
           />
         </View>
@@ -116,11 +116,12 @@ function Field({
               : `Hide ${label.toLowerCase()}`
           }
           accessibilityRole="button"
+          hitSlop={12}
           onPress={onTrailingPress}
           disabled={!onTrailingPress}
         >
           {trailingIcon && (
-            <Ionicons name={trailingIcon} size={30} color="#92928f" />
+            <Ionicons name={trailingIcon} size={24} color="#92928f" />
           )}
         </Pressable>
       </View>
@@ -132,57 +133,57 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#fff" },
   page: {
     flexGrow: 1,
-    paddingHorizontal: 32,
-    paddingTop: 32,
-    paddingBottom: 48,
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 32,
   },
   backButton: {
-    width: 40,
-    height: 42,
+    width: 36,
+    height: 38,
     justifyContent: "center",
-    marginBottom: 60,
+    marginBottom: 36,
   },
   logo: {
     color: "#050505",
-    fontSize: 42,
+    fontSize: 32,
     fontWeight: "900",
-    letterSpacing: -2.5,
+    letterSpacing: -1.8,
   },
   logoAccent: { color: "#ffb619" },
   title: {
     color: "#1f1f1f",
-    fontSize: 56,
-    lineHeight: 65,
+    fontSize: 40,
+    lineHeight: 48,
     fontWeight: "600",
-    letterSpacing: -1.8,
-    marginTop: 68,
+    letterSpacing: -1.2,
+    marginTop: 44,
   },
-  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 18 },
-  form: { gap: 30, marginTop: 58 },
-  field: { gap: 14 },
-  label: { color: "#8b8b87", fontSize: 20, lineHeight: 24 },
+  subtitle: { color: "#72726e", fontSize: 20, lineHeight: 28, marginTop: 12 },
+  form: { gap: 20, marginTop: 38 },
+  field: { gap: 8 },
+  label: { color: "#8b8b87", fontSize: 14, lineHeight: 18 },
   inputWrap: {
-    minHeight: 96,
+    minHeight: 64,
     borderWidth: 2,
     borderColor: "#deded9",
-    borderRadius: 17,
-    paddingHorizontal: 22,
+    borderRadius: 14,
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
   },
   activeInput: { borderColor: "#080891" },
-  input: { flex: 1, color: "#242424", fontSize: 30, paddingVertical: 12 },
-  forgotButton: { alignSelf: "flex-start", marginTop: 28 },
-  forgotText: { color: "#080891", fontSize: 27 },
-  actions: { marginTop: 600, alignItems: "center", gap: 24 },
+  input: { flex: 1, color: "#242424", fontSize: 20, paddingVertical: 8 },
+  forgotButton: { alignSelf: "flex-start", marginTop: 18 },
+  forgotText: { color: "#080891", fontSize: 18 },
+  actions: { marginTop: 180, alignItems: "center", gap: 18 },
   signInButton: {
     width: "100%",
-    minHeight: 104,
-    borderRadius: 17,
+    minHeight: 64,
+    borderRadius: 14,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
   },
-  signInText: { color: "#171717", fontSize: 31, fontWeight: "500" },
-  partnerText: { color: "#080891", fontSize: 26 },
+  signInText: { color: "#171717", fontSize: 22, fontWeight: "500" },
+  partnerText: { color: "#080891", fontSize: 18 },
 });

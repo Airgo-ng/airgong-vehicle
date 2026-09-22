@@ -1,17 +1,16 @@
-import type { ComponentType } from 'react'
-import type { LucideProps } from 'lucide-react-native'
+import type { ComponentType } from "react";
+import type { LucideProps } from "lucide-react-native";
 import {
   AlertCircle,
   ArrowLeft,
   Banknote,
-  Bell,
-  BuildingComplex,
-  CircleUser,
-  CircleCheck,
+  Check,
   CheckCircle,
   ChevronRight,
   Circle,
   CircleDot,
+  Eye,
+  EyeOff,
   FileText,
   Image,
   Landmark,
@@ -29,23 +28,18 @@ import {
   Grid3X3,
 } from "lucide-react-native";
 
-type IconName = string
-type Props = LucideProps & { name: IconName }
+type IconName = string;
+type Props = LucideProps & { name: IconName };
 
 const iconMap: Record<string, ComponentType<LucideProps>> = {
-  "home-outline": BuildingComplex,
-  "person-outline": CircleUser,
   "alert-circle-outline": AlertCircle,
   "alert-outline": AlertCircle,
   "arrow-back": ArrowLeft,
-  "document-text-outline": FileText,
   bank: Landmark,
   "card-outline": Banknote,
   "camera-outline": Image,
   "chatbubble-outline": MessageSquare,
-  "chatbox-outline": MessageSquare,
-  "notification-outline": Bell,
-  checkmark: CircleCheck,
+  checkmark: Check,
   "checkmark-circle-outline": CheckCircle,
   "chevron-forward": ChevronRight,
   close: X,
@@ -62,11 +56,13 @@ const iconMap: Record<string, ComponentType<LucideProps>> = {
   "wallet-outline": Wallet,
   "call-outline": Phone,
   "car-outline": Car,
-  "document-outline": FileText,
+  "document-text-outline": FileText,
   "ellipsis-horizontal": Circle,
+  "eye-outline": Eye,
+  "eye-off-outline": EyeOff,
 };
 
 export function Ionicons({ name, ...props }: Props) {
-  const Icon = iconMap[name] ?? Circle
-  return <Icon {...props} />
+  const Icon = iconMap[name] ?? Circle;
+  return <Icon {...props} />;
 }
