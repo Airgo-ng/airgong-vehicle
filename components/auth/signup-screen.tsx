@@ -27,7 +27,9 @@ export function SignupScreen() {
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/auth")
+          }
           style={styles.backButton}
         >
           <Ionicons name="arrow-back" size={34} color="#202020" />

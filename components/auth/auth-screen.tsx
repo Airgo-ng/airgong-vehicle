@@ -49,7 +49,7 @@ export function AuthScreen() {
             {benefits.map((benefit) => (
               <View key={benefit.title} style={styles.benefit}>
                 <View style={styles.iconBox}>
-                  <Ionicons name={benefit.icon} size={32} color="#05058b" />
+                  <Ionicons name={benefit.icon} size={19} color="#05058b" />
                 </View>
                 <View style={styles.copy}>
                   <Text style={styles.benefitTitle}>{benefit.title}</Text>
@@ -91,11 +91,11 @@ const styles = StyleSheet.create({
     paddingTop: 45,
     paddingBottom: 33,
   },
-  logo: { color: "#fff", fontSize: 36, fontWeight: "800", letterSpacing: -1.5 },
+  logo: { color: "#fff", fontSize: 19, fontWeight: "800", letterSpacing: -1.5 },
   logoAccent: { color: "#ffb619" },
   title: {
     color: "#fff",
-    fontSize: 68,
+    fontSize: 47,
     lineHeight: 74,
     fontWeight: "500",
     letterSpacing: -2.5,
@@ -103,10 +103,10 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: "#e7e7ff",
-    fontSize: 30,
-    lineHeight: 43,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: 18,
-    letterSpacing: -0.5,
+    // letterSpacing: ,
   },
   content: {
     flex: 1,
@@ -117,43 +117,43 @@ const styles = StyleSheet.create({
   benefits: { gap: 40 },
   benefit: { flexDirection: "row", alignItems: "flex-start", gap: 27 },
   iconBox: {
-    width: 84,
-    height: 84,
-    borderRadius: 22,
+    width: 50,
+    height: 50,
+    borderRadius: 15,
     backgroundColor: "#e8e8f6",
     alignItems: "center",
     justifyContent: "center",
   },
-  copy: { flex: 1, paddingTop: 3 },
+  copy: { flex: 1, paddingTop: 0 },
   benefitTitle: {
     color: "#202020",
-    fontSize: 33,
-    lineHeight: 39,
+    fontSize: 18,
+    lineHeight: 0,
     fontWeight: "500",
     letterSpacing: -0.5,
   },
   description: {
     color: "#71716d",
-    fontSize: 25,
-    lineHeight: 36,
+    fontSize: 15,
+    lineHeight: 18,
     marginTop: 10,
   },
-  actions: { marginTop: 170, gap: 20 },
+  actions: { marginTop: 50, gap: 20 },
   primaryButton: {
-    minHeight: 105,
+    minHeight: 70,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryText: { color: "#171717", fontSize: 31, fontWeight: "500" },
+  primaryText: { color: "#171717", fontSize: 20, fontWeight: "500" },
   secondaryButton: {
-    minHeight: 105,
+    minHeight: 70,
     borderRadius: 17,
     borderWidth: 2,
     borderColor: "#deded9",
     alignItems: "center",
     justifyContent: "center",
   },
-  secondaryText: { color: "#242424", fontSize: 31, fontWeight: "500" },
+  secondaryText: { color: "#242424", fontSize: 20, fontWeight: "500" },
 });
