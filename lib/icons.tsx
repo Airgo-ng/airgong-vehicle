@@ -4,6 +4,8 @@ import {
   AlertCircle,
   ArrowLeft,
   Banknote,
+  Box,
+  BusFront,
   Check,
   CheckCircle,
   ChevronRight,
@@ -60,6 +62,10 @@ const iconMap: Record<string, ComponentType<LucideProps>> = {
   "ellipsis-horizontal": Circle,
   "eye-outline": Eye,
   "eye-off-outline": EyeOff,
+  "cube-outline": Box,
+  "bus-outline": BusFront,
+  "checkmark-outline": Check,
+  "checkmark-circle": CheckCircle,
 };
 
 export function Ionicons({ name, ...props }: Props) {

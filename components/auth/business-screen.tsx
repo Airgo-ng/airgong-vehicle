@@ -44,7 +44,7 @@ export function BusinessScreen() {
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={34} color="#202020" />
+          <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
         <Progress />
         <Text style={styles.title}>What is your business?</Text>
@@ -68,7 +68,7 @@ export function BusinessScreen() {
                 >
                   <Ionicons
                     name={option.icon}
-                    size={30}
+                    size={20}
                     color={isSelected ? "#fff" : "#73736f"}
                   />
                 </View>
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 22,
   },
-  progress: { flexDirection: "row", gap: 12, marginBottom: 56 },
+  progress: { flexDirection: "row", gap: 12, marginBottom: 20 },
   progressItem: {
     flex: 1,
     height: 8,
@@ -137,60 +137,65 @@ const styles = StyleSheet.create({
   progressActive: { backgroundColor: "#080891" },
   title: {
     color: "#1f1f1f",
-    fontSize: 56,
-    lineHeight: 65,
+    fontSize: 30,
+    lineHeight: 38,
     fontWeight: "600",
-    letterSpacing: -1.8,
+    letterSpacing: -0.1,
   },
-  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 20 },
+  subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 2 },
   options: { gap: 20, marginTop: 46 },
   option: {
-    minHeight: 134,
+    minHeight: 50,
     borderWidth: 2,
     borderColor: "#deded9",
     borderRadius: 24,
-    padding: 20,
+    padding: 15,
     flexDirection: "row",
     alignItems: "center",
   },
   selectedOption: { borderColor: "#080891", backgroundColor: "#e9e9f5" },
   iconBox: {
-    width: 84,
-    height: 84,
-    borderRadius: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 10,
     backgroundColor: "#f7f8fa",
     alignItems: "center",
     justifyContent: "center",
   },
   selectedIconBox: { backgroundColor: "#080891" },
   optionCopy: { flex: 1, marginLeft: 24 },
-  optionTitle: { color: "#202020", fontSize: 32, lineHeight: 38 },
+  optionTitle: { color: "#202020", fontSize: 20, lineHeight: 28 },
   optionDescription: {
     color: "#72726e",
-    fontSize: 24,
-    lineHeight: 32,
+    fontSize: 15,
+    lineHeight: 20,
     marginTop: 8,
   },
   radio: {
-    width: 48,
-    height: 48,
+    width: 20,
+    height: 20,
+    marginBottom: 28,
     borderRadius: 24,
     borderWidth: 3,
     borderColor: "#deded9",
     alignItems: "center",
     justifyContent: "center",
   },
-  radioSelected: { borderColor: "#080891", backgroundColor: "#080891" },
-  radioDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" },
+  radioSelected: {
+    borderColor: "#080891",
+    backgroundColor: "#080891",
+    borderWidth: 11,
+  },
+  radioDot: { width: 13, height: 13, borderRadius: 9, backgroundColor: "#fff" },
   continueButton: {
-    minHeight: 104,
+    minHeight: 70,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
     marginTop: "auto",
   },
-  continueText: { color: "#171717", fontSize: 31, fontWeight: "500" },
+  continueText: { color: "#171717", fontSize: 20, fontWeight: "500" },
 });
 
 export default BusinessScreen;
