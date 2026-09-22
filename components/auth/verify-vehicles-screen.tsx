@@ -49,7 +49,7 @@ export function VerifyVehiclesScreen() {
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={34} color="#202020" />
+          <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
         <View style={styles.progress} accessibilityLabel="Step 3 of 3">
           {[0, 1, 2].map((step) => (
@@ -69,7 +69,7 @@ export function VerifyVehiclesScreen() {
             <View style={styles.checkBox}>
               <Ionicons
                 name="checkmark-circle-outline"
-                size={34}
+                size={20}
                 color="#15945e"
               />
             </View>
@@ -97,7 +97,7 @@ export function VerifyVehiclesScreen() {
                     name={
                       isUploaded ? "checkmark-circle-outline" : document.icon
                     }
-                    size={34}
+                    size={20}
                     color={isUploaded ? "#15945e" : "#73736f"}
                   />
                 </View>
@@ -130,14 +130,14 @@ export function VerifyVehiclesScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#fff" },
-  page: { flex: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 56 },
+  page: { flex: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 58 },
   backButton: {
     width: 40,
     height: 42,
     justifyContent: "center",
     marginBottom: 22,
   },
-  progress: { flexDirection: "row", gap: 12, marginBottom: 56 },
+  progress: { flexDirection: "row", gap: 12, marginBottom: 20 },
   progressItem: {
     flex: 1,
     height: 8,
@@ -147,67 +147,69 @@ const styles = StyleSheet.create({
   progressActive: { backgroundColor: "#080891" },
   title: {
     color: "#1f1f1f",
-    fontSize: 56,
-    lineHeight: 65,
+    fontSize: 30,
+    lineHeight: 38,
     fontWeight: "600",
     letterSpacing: -1.8,
   },
-  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 20 },
-  cards: { gap: 20, marginTop: 48 },
+  subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 10 },
+  cards: { gap: 15, marginTop: 20 },
   uploadedCard: {
-    minHeight: 130,
+    minHeight: 70,
     borderWidth: 2,
     borderColor: "#15945e",
     borderRadius: 24,
-    padding: 20,
+    padding: 10,
     flexDirection: "row",
     alignItems: "center",
   },
   documentCard: {
-    minHeight: 130,
+    minHeight: 70,
     borderWidth: 2,
     borderColor: "#deded9",
     borderRadius: 24,
-    padding: 20,
+    padding: 7,
     flexDirection: "row",
     alignItems: "center",
   },
   uploadedDocument: { borderColor: "#15945e" },
   checkBox: {
-    width: 76,
-    height: 76,
-    borderRadius: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 15,
     backgroundColor: "#e8f6ef",
     alignItems: "center",
     justifyContent: "center",
+    marginRight: 10,
   },
   documentBox: {
-    width: 76,
-    height: 76,
-    borderRadius: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 15,
     backgroundColor: "#f7f8fa",
     alignItems: "center",
     justifyContent: "center",
+    marginRight: 10,
   },
-  documentCopy: { flex: 1, marginLeft: 22 },
-  cardTitle: { color: "#202020", fontSize: 30, lineHeight: 36 },
-  uploadedText: { color: "#15945e", fontSize: 26, marginTop: 6 },
+  documentCopy: { flex: 1 },
+  cardTitle: { color: "#202020", fontSize: 18, lineHeight: 36 },
+  uploadedText: { color: "#15945e", fontSize: 15, marginTop: 1 },
   cardSubtitle: {
     color: "#72726e",
-    fontSize: 24,
-    lineHeight: 32,
-    marginTop: 6,
+    fontSize: 13,
+    lineHeight: 15,
+    marginTop: 1,
   },
-  uploadText: { color: "#080891", fontSize: 26, fontWeight: "600" },
+  uploadText: { color: "#080891", fontSize: 12, fontWeight: "600",  marginBottom: 28, marginRight: 4 },
   submitButton: {
-    minHeight: 104,
+    minHeight: 60,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: "auto",
+    marginTop: 25,
   },
-  submitText: { color: "#171717", fontSize: 31, fontWeight: "500" },
+  submitText: { color: "#171717", fontSize: 18, fontWeight: "500" },
 });
 
 export default VerifyVehiclesScreen;
