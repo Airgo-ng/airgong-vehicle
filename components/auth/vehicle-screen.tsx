@@ -25,7 +25,7 @@ export default function VehicleScreen() {
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={34} color="#202020" />
+          <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
         <View style={styles.progress} accessibilityLabel="Step 4 of 5">
           {[0, 1, 2, 3].map((step) => (
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 22,
   },
-  progress: { flexDirection: "row", gap: 12, marginBottom: 56 },
+  progress: { flexDirection: "row", gap: 12, marginBottom: 30 },
   progressItem: {
     flex: 1,
     height: 8,
@@ -107,31 +107,31 @@ const styles = StyleSheet.create({
   progressActive: { backgroundColor: "#080891" },
   title: {
     color: "#1f1f1f",
-    fontSize: 56,
-    lineHeight: 65,
+    fontSize: 30,
+    lineHeight: 38,
     fontWeight: "600",
-    letterSpacing: -1.8,
+    letterSpacing: -0.1,
   },
-  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 20 },
+  subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 10 },
   fields: { gap: 32, marginTop: 50 },
   field: { gap: 14 },
-  label: { color: "#8b8b86", fontSize: 20, fontWeight: "500" },
+  label: { color: "#8b8b86", fontSize: 16, fontWeight: "500" },
   input: {
-    height: 98,
+    height: 60,
     borderWidth: 2,
     borderColor: "#deded9",
     borderRadius: 18,
     paddingHorizontal: 24,
     color: "#202020",
-    fontSize: 29,
+    fontSize: 16,
   },
   button: {
-    minHeight: 104,
+    minHeight: 70,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
     marginTop: "auto",
   },
-  buttonText: { color: "#171717", fontSize: 31, fontWeight: "500" },
+  buttonText: { color: "#171717", fontSize: 20, fontWeight: "500" },
 });
