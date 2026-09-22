@@ -16,7 +16,7 @@ export function VerifyDrivingScreen() {
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={34} color="#202020" />
+          <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
         <View style={styles.progress} accessibilityLabel="Step 3 of 4">
           {[0, 1, 2, 3].map((step) => (
@@ -35,7 +35,7 @@ export function VerifyDrivingScreen() {
             <View style={styles.checkBox}>
               <Ionicons
                 name="checkmark-circle-outline"
-                size={34}
+                size={20}
                 color="#15945e"
               />
             </View>
@@ -61,7 +61,7 @@ export function VerifyDrivingScreen() {
                     ? "checkmark-circle-outline"
                     : "document-text-outline"
                 }
-                size={34}
+                size={20}
                 color={licenceUploaded ? "#15945e" : "#73736f"}
               />
             </View>
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 22,
   },
-  progress: { flexDirection: "row", gap: 12, marginBottom: 56 },
+  progress: { flexDirection: "row", gap: 12, marginBottom: 30 },
   progressItem: {
     flex: 1,
     height: 8,
@@ -113,55 +113,56 @@ const styles = StyleSheet.create({
   progressActive: { backgroundColor: "#080891" },
   title: {
     color: "#1f1f1f",
-    fontSize: 56,
-    lineHeight: 65,
+    fontSize: 30,
+    lineHeight: 38,
     fontWeight: "600",
-    letterSpacing: -1.8,
+    letterSpacing: -0.1,
   },
-  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 20 },
+  subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 20 },
   cards: { gap: 20, marginTop: 48 },
   uploadedCard: {
-    minHeight: 130,
+    minHeight: 70,
     borderWidth: 2,
     borderColor: "#15945e",
     borderRadius: 24,
-    padding: 20,
+    padding: 10,
     flexDirection: "row",
     alignItems: "center",
   },
   licenceCard: {
-    minHeight: 130,
+    minHeight: 70,
     borderWidth: 2,
     borderColor: "#deded9",
     borderRadius: 24,
-    padding: 20,
+    padding: 10,
     flexDirection: "row",
     alignItems: "center",
   },
   uploadedLicence: { borderColor: "#15945e" },
   checkBox: {
-    width: 76,
-    height: 76,
-    borderRadius: 20,
+    width: 40,
+    height: 40,
+    marginRight: 10,
+    borderRadius: 10,
     backgroundColor: "#e8f6ef",
     alignItems: "center",
     justifyContent: "center",
   },
   documentBox: {
-    width: 76,
-    height: 76,
-    borderRadius: 20,
+    width: 40,
+    height: 40,
+    borderRadius: 10,
     backgroundColor: "#f7f8fa",
     alignItems: "center",
     justifyContent: "center",
   },
-  licenceCopy: { flex: 1, marginLeft: 22 },
-  cardTitle: { color: "#202020", fontSize: 30, lineHeight: 36 },
-  uploadedText: { color: "#15945e", fontSize: 26, marginTop: 6 },
-  cardSubtitle: { color: "#72726e", fontSize: 24, marginTop: 6 },
-  uploadText: { color: "#080891", fontSize: 26, fontWeight: "600" },
+  licenceCopy: { flex: 1 },
+  cardTitle: { color: "#202020", fontSize: 18, lineHeight: 25 },
+  uploadedText: { color: "#15945e", fontSize: 15, marginTop: 6 },
+  cardSubtitle: { color: "#72726e", fontSize: 16, marginTop: 6 },
+  uploadText: { color: "#080891", fontSize: 15, fontWeight: "600" },
   submitButton: {
-    minHeight: 104,
+    minHeight: 70,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
     marginTop: "auto",
   },
   disabledButton: { opacity: 0.55 },
-  submitText: { color: "#171717", fontSize: 31, fontWeight: "500" },
+  submitText: { color: "#171717", fontSize: 20, fontWeight: "500" },
 });
 
 export default VerifyDrivingScreen;
