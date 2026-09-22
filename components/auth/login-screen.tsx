@@ -28,7 +28,7 @@ export function LoginScreen() {
           onPress={() => router.back()}
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={34} color="#202020" />
+          <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
         <Text style={styles.logo}>
           Airgo<Text style={styles.logoAccent}>.ng</Text>
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     lineHeight: 48,
     fontWeight: "600",
     letterSpacing: -1.2,
-    marginTop: 44,
+    marginTop: 20,
   },
   subtitle: { color: "#72726e", fontSize: 20, lineHeight: 28, marginTop: 12 },
   form: { gap: 20, marginTop: 38 },
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, color: "#242424", fontSize: 20, paddingVertical: 8 },
   forgotButton: { alignSelf: "flex-start", marginTop: 18 },
   forgotText: { color: "#080891", fontSize: 18 },
-  actions: { marginTop: 180, alignItems: "center", gap: 18 },
+  actions: { marginTop: 102, alignItems: "center", gap: 18 },
   signInButton: {
     width: "100%",
     minHeight: 64,
