@@ -8,7 +8,7 @@ export default function ReviewScreen() {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.page}>
         <View style={styles.icon}>
-          <Ionicons name="refresh" size={48} color="#c98900" />
+          <Ionicons name="refresh" size={19} color="#c98900" />
         </View>
         <Text style={styles.title}>We are reviewing your details</Text>
         <Text style={styles.subtitle}>
@@ -27,7 +27,7 @@ export default function ReviewScreen() {
           <Status color="#ededeb" label="Account activated" muted />
         </View>
         <View style={styles.notice}>
-          <Ionicons name="alert-outline" size={34} color="#c98900" />
+          <Ionicons name="alert-outline" size={20} color="#c98900" />
           <Text style={styles.noticeText}>
             Guests cannot see your listings yet. Nothing goes public until Airgo
             approves your documents.
@@ -70,63 +70,63 @@ function Status({
 }
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#f8f9fb" },
-  page: { flex: 1, paddingHorizontal: 32, paddingTop: 72, paddingBottom: 56 },
+  page: { flex: 1, paddingHorizontal: 32, paddingTop: 40, paddingBottom: 56 },
   icon: {
-    width: 128,
-    height: 128,
-    borderRadius: 64,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: "#fff5df",
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "center",
-    marginBottom: 36,
+    marginBottom: 20,
   },
   title: {
     color: "#1f1f1f",
-    fontSize: 54,
-    lineHeight: 64,
+    fontSize: 30,
+    lineHeight: 38,
     fontWeight: "600",
-    letterSpacing: -1.5,
+    letterSpacing: -0.1,
   },
-  subtitle: { color: "#72726e", fontSize: 28, lineHeight: 42, marginTop: 28 },
+  subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 10 },
   statusCard: {
     backgroundColor: "#fff",
     borderRadius: 24,
     paddingHorizontal: 24,
     paddingVertical: 28,
-    marginTop: 52,
+    marginTop: 30,
   },
   status: {
-    minHeight: 54,
+    minHeight: 30,
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
   },
-  dot: { width: 40, height: 40, borderRadius: 20 },
-  statusLabel: { flex: 1, color: "#242424", fontSize: 28 },
+  dot: { width: 20, height: 20, borderRadius: 20 },
+  statusLabel: { flex: 1, color: "#242424", fontSize: 16 },
   muted: { color: "#999995" },
-  detail: { color: "#c98900", fontSize: 20 },
+  detail: { color: "#c98900", fontSize: 13 },
   divider: { height: 2, backgroundColor: "#deded9", marginVertical: 16 },
   notice: {
     backgroundColor: "#fff6e2",
     borderRadius: 24,
-    padding: 22,
+    padding: 15,
     marginTop: 28,
     flexDirection: "row",
-    gap: 16,
+    gap: 10,
   },
-  noticeText: { flex: 1, color: "#716e67", fontSize: 23, lineHeight: 34 },
+  noticeText: { flex: 1, color: "#716e67", fontSize: 11, lineHeight: 15 },
   actions: { marginTop: "auto", gap: 18 },
   primary: {
-    minHeight: 104,
+    minHeight: 50,
     borderRadius: 17,
     backgroundColor: "#ffb619",
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryText: { fontSize: 30, color: "#171717" },
+  primaryText: { fontSize: 16, color: "#171717", fontWeight: "500" },
   secondary: {
-    minHeight: 104,
+    minHeight: 50,
     borderRadius: 17,
     borderWidth: 2,
     borderColor: "#deded9",
@@ -134,5 +134,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  secondaryText: { fontSize: 30, color: "#202020" },
+  secondaryText: { fontSize: 16, color: "#202020", fontWeight: "500" },
 });
