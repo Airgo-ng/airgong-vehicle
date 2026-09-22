@@ -1,0 +1,138 @@
+import { useRouter } from "expo-router";
+import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "../../lib/icons";
+
+export default function ReviewScreen() {
+  const router = useRouter();
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.page}>
+        <View style={styles.icon}>
+          <Ionicons name="refresh" size={48} color="#c98900" />
+        </View>
+        <Text style={styles.title}>We are reviewing your details</Text>
+        <Text style={styles.subtitle}>
+          Most partners are approved within 24 hours. You can set up your
+          listings now, and they go live the moment you are approved.
+        </Text>
+        <View style={styles.statusCard}>
+          <Status color="#1d9160" label="Details received" />
+          <View style={styles.divider} />
+          <Status
+            color="#d08c00"
+            label="Documents checked"
+            detail="In progress"
+          />
+          <View style={styles.divider} />
+          <Status color="#ededeb" label="Account activated" muted />
+        </View>
+        <View style={styles.notice}>
+          <Ionicons name="alert-outline" size={34} color="#c98900" />
+          <Text style={styles.noticeText}>
+            Guests cannot see your listings yet. Nothing goes public until Airgo
+            approves your documents.
+          </Text>
+        </View>
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.primary}
+            onPress={() => router.push("/auth/live")}
+          >
+            <Text style={styles.primaryText}>Set up my listings</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={styles.secondary}>
+            <Text style={styles.secondaryText}>Contact Airgo support</Text>
+          </Pressable>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+function Status({
+  color,
+  label,
+  detail,
+  muted,
+}: {
+  color: string;
+  label: string;
+  detail?: string;
+  muted?: boolean;
+}) {
+  return (
+    <View style={styles.status}>
+      <View style={[styles.dot, { backgroundColor: color }]} />
+      <Text style={[styles.statusLabel, muted && styles.muted]}>{label}</Text>
+      {detail && <Text style={styles.detail}>{detail}</Text>}
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: "#f8f9fb" },
+  page: { flex: 1, paddingHorizontal: 32, paddingTop: 72, paddingBottom: 56 },
+  icon: {
+    width: 128,
+    height: 128,
+    borderRadius: 64,
+    backgroundColor: "#fff5df",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    marginBottom: 36,
+  },
+  title: {
+    color: "#1f1f1f",
+    fontSize: 54,
+    lineHeight: 64,
+    fontWeight: "600",
+    letterSpacing: -1.5,
+  },
+  subtitle: { color: "#72726e", fontSize: 28, lineHeight: 42, marginTop: 28 },
+  statusCard: {
+    backgroundColor: "#fff",
+    borderRadius: 24,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
+    marginTop: 52,
+  },
+  status: {
+    minHeight: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
+  },
+  dot: { width: 40, height: 40, borderRadius: 20 },
+  statusLabel: { flex: 1, color: "#242424", fontSize: 28 },
+  muted: { color: "#999995" },
+  detail: { color: "#c98900", fontSize: 20 },
+  divider: { height: 2, backgroundColor: "#deded9", marginVertical: 16 },
+  notice: {
+    backgroundColor: "#fff6e2",
+    borderRadius: 24,
+    padding: 22,
+    marginTop: 28,
+    flexDirection: "row",
+    gap: 16,
+  },
+  noticeText: { flex: 1, color: "#716e67", fontSize: 23, lineHeight: 34 },
+  actions: { marginTop: "auto", gap: 18 },
+  primary: {
+    minHeight: 104,
+    borderRadius: 17,
+    backgroundColor: "#ffb619",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryText: { fontSize: 30, color: "#171717" },
+  secondary: {
+    minHeight: 104,
+    borderRadius: 17,
+    borderWidth: 2,
+    borderColor: "#deded9",
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secondaryText: { fontSize: 30, color: "#202020" },
+});

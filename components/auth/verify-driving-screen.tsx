@@ -1,0 +1,175 @@
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "../../lib/icons";
+
+export function VerifyDrivingScreen() {
+  const router = useRouter();
+  const [licenceUploaded, setLicenceUploaded] = useState(false);
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.page}>
+        <Pressable
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={34} color="#202020" />
+        </Pressable>
+        <View style={styles.progress} accessibilityLabel="Step 3 of 4">
+          {[0, 1, 2, 3].map((step) => (
+            <View
+              key={step}
+              style={[styles.progressItem, step < 3 && styles.progressActive]}
+            />
+          ))}
+        </View>
+        <Text style={styles.title}>Verify your driving</Text>
+        <Text style={styles.subtitle}>
+          Airgo checks every driver before you can take trips.
+        </Text>
+        <View style={styles.cards}>
+          <View style={styles.uploadedCard}>
+            <View style={styles.checkBox}>
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={34}
+                color="#15945e"
+              />
+            </View>
+            <View>
+              <Text style={styles.cardTitle}>Valid ID</Text>
+              <Text style={styles.uploadedText}>Uploaded</Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setLicenceUploaded(true)}
+            style={[
+              styles.licenceCard,
+              licenceUploaded && styles.uploadedLicence,
+            ]}
+          >
+            <View
+              style={[styles.documentBox, licenceUploaded && styles.checkBox]}
+            >
+              <Ionicons
+                name={
+                  licenceUploaded
+                    ? "checkmark-circle-outline"
+                    : "document-text-outline"
+                }
+                size={34}
+                color={licenceUploaded ? "#15945e" : "#73736f"}
+              />
+            </View>
+            <View style={styles.licenceCopy}>
+              <Text style={styles.cardTitle}>Driver’s licence</Text>
+              <Text
+                style={
+                  licenceUploaded ? styles.uploadedText : styles.cardSubtitle
+                }
+              >
+                {licenceUploaded ? "Uploaded" : "Valid and not expired"}
+              </Text>
+            </View>
+            {!licenceUploaded && <Text style={styles.uploadText}>Upload</Text>}
+          </Pressable>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!licenceUploaded}
+          style={[
+            styles.submitButton,
+            !licenceUploaded && styles.disabledButton,
+          ]}
+          onPress={() => router.push("/auth/vehicle")}
+        >
+          <Text style={styles.submitText}>Submit for review</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: "#fff" },
+  page: { flex: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 56 },
+  backButton: {
+    width: 40,
+    height: 42,
+    justifyContent: "center",
+    marginBottom: 22,
+  },
+  progress: { flexDirection: "row", gap: 12, marginBottom: 56 },
+  progressItem: {
+    flex: 1,
+    height: 8,
+    borderRadius: 5,
+    backgroundColor: "#efefec",
+  },
+  progressActive: { backgroundColor: "#080891" },
+  title: {
+    color: "#1f1f1f",
+    fontSize: 56,
+    lineHeight: 65,
+    fontWeight: "600",
+    letterSpacing: -1.8,
+  },
+  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 20 },
+  cards: { gap: 20, marginTop: 48 },
+  uploadedCard: {
+    minHeight: 130,
+    borderWidth: 2,
+    borderColor: "#15945e",
+    borderRadius: 24,
+    padding: 20,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  licenceCard: {
+    minHeight: 130,
+    borderWidth: 2,
+    borderColor: "#deded9",
+    borderRadius: 24,
+    padding: 20,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  uploadedLicence: { borderColor: "#15945e" },
+  checkBox: {
+    width: 76,
+    height: 76,
+    borderRadius: 20,
+    backgroundColor: "#e8f6ef",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  documentBox: {
+    width: 76,
+    height: 76,
+    borderRadius: 20,
+    backgroundColor: "#f7f8fa",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  licenceCopy: { flex: 1, marginLeft: 22 },
+  cardTitle: { color: "#202020", fontSize: 30, lineHeight: 36 },
+  uploadedText: { color: "#15945e", fontSize: 26, marginTop: 6 },
+  cardSubtitle: { color: "#72726e", fontSize: 24, marginTop: 6 },
+  uploadText: { color: "#080891", fontSize: 26, fontWeight: "600" },
+  submitButton: {
+    minHeight: 104,
+    borderRadius: 17,
+    backgroundColor: "#ffb619",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: "auto",
+  },
+  disabledButton: { opacity: 0.55 },
+  submitText: { color: "#171717", fontSize: 31, fontWeight: "500" },
+});
+
+export default VerifyDrivingScreen;

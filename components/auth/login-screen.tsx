@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Ionicons } from "../icons";
+import { Ionicons } from "../../lib/icons";
 
 export function LoginScreen() {
   const router = useRouter();
