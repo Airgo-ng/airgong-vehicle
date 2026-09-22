@@ -1,0 +1,196 @@
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "../../lib/icons";
+
+type Business = "driving" | "car-hire" | "dispatch";
+
+const options: {
+  id: Business;
+  title: string;
+  description: string;
+  icon: string;
+}[] = [
+  {
+    id: "driving",
+    title: "Driving",
+    description: "Pick up passengers in your own car",
+    icon: "bus-outline",
+  },
+  {
+    id: "car-hire",
+    title: "Car hire",
+    description: "Rent out cars with a driver",
+    icon: "car-outline",
+  },
+  {
+    id: "dispatch",
+    title: "Dispatch rider",
+    description: "Deliver packages with Airgo Send",
+    icon: "cube-outline",
+  },
+];
+
+export function BusinessScreen() {
+  const router = useRouter();
+  const [selected, setSelected] = useState<Business>("driving");
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.page}>
+        <Pressable
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
+          <Ionicons name="arrow-back" size={34} color="#202020" />
+        </Pressable>
+        <Progress />
+        <Text style={styles.title}>What is your business?</Text>
+        <Text style={styles.subtitle}>
+          Pick one. Each Airgo account runs a single business. If you also have
+          a hotel, register it separately.
+        </Text>
+        <View style={styles.options}>
+          {options.map((option) => {
+            const isSelected = selected === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => setSelected(option.id)}
+                style={[styles.option, isSelected && styles.selectedOption]}
+              >
+                <View
+                  style={[styles.iconBox, isSelected && styles.selectedIconBox]}
+                >
+                  <Ionicons
+                    name={option.icon}
+                    size={30}
+                    color={isSelected ? "#fff" : "#73736f"}
+                  />
+                </View>
+                <View style={styles.optionCopy}>
+                  <Text style={styles.optionTitle}>{option.title}</Text>
+                  <Text style={styles.optionDescription}>
+                    {option.description}
+                  </Text>
+                </View>
+                <View
+                  style={[styles.radio, isSelected && styles.radioSelected]}
+                >
+                  {isSelected && <View style={styles.radioDot} />}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.continueButton}
+          onPress={() =>
+            router.push(
+              selected === "car-hire"
+                ? "/auth/verify-vehicles"
+                : "/auth/verify-driving",
+            )
+          }
+        >
+          <Text style={styles.continueText}>Continue</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function Progress() {
+  return (
+    <View style={styles.progress} accessibilityLabel="Step 2 of 4">
+      {[0, 1, 2, 3].map((step) => (
+        <View
+          key={step}
+          style={[styles.progressItem, step < 2 && styles.progressActive]}
+        />
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: "#fff" },
+  page: { flex: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 56 },
+  backButton: {
+    width: 40,
+    height: 42,
+    justifyContent: "center",
+    marginBottom: 22,
+  },
+  progress: { flexDirection: "row", gap: 12, marginBottom: 56 },
+  progressItem: {
+    flex: 1,
+    height: 8,
+    borderRadius: 5,
+    backgroundColor: "#efefec",
+  },
+  progressActive: { backgroundColor: "#080891" },
+  title: {
+    color: "#1f1f1f",
+    fontSize: 56,
+    lineHeight: 65,
+    fontWeight: "600",
+    letterSpacing: -1.8,
+  },
+  subtitle: { color: "#72726e", fontSize: 30, lineHeight: 42, marginTop: 20 },
+  options: { gap: 20, marginTop: 46 },
+  option: {
+    minHeight: 134,
+    borderWidth: 2,
+    borderColor: "#deded9",
+    borderRadius: 24,
+    padding: 20,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  selectedOption: { borderColor: "#080891", backgroundColor: "#e9e9f5" },
+  iconBox: {
+    width: 84,
+    height: 84,
+    borderRadius: 20,
+    backgroundColor: "#f7f8fa",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  selectedIconBox: { backgroundColor: "#080891" },
+  optionCopy: { flex: 1, marginLeft: 24 },
+  optionTitle: { color: "#202020", fontSize: 32, lineHeight: 38 },
+  optionDescription: {
+    color: "#72726e",
+    fontSize: 24,
+    lineHeight: 32,
+    marginTop: 8,
+  },
+  radio: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 3,
+    borderColor: "#deded9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioSelected: { borderColor: "#080891", backgroundColor: "#080891" },
+  radioDot: { width: 18, height: 18, borderRadius: 9, backgroundColor: "#fff" },
+  continueButton: {
+    minHeight: 104,
+    borderRadius: 17,
+    backgroundColor: "#ffb619",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: "auto",
+  },
+  continueText: { color: "#171717", fontSize: 31, fontWeight: "500" },
+});
+
+export default BusinessScreen;
