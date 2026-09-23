@@ -1,201 +1,202 @@
-// @ts-nocheck
-import { Ionicons } from "../lib//icons";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Animated,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
+  Pressable,
+  RefreshControl,
   ScrollView,
+  StyleSheet,
   Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { RideRequestCard } from "./ride-request-card";
+import { useAuth } from "../context/auth-context";
+import {
+  driverApi,
+  type AvailableRideRequest,
+  type DriverDashboard,
+} from "../lib/driver-api";
+import { Ionicons } from "../lib/icons";
+import { LiveRideRequestCard } from "./live-ride-request-card";
 import { colors, responsive, styles } from "./theme";
-import { useWallet } from "../context/wallet-context";
+
+function money(value: number) {
+  return `₦${Math.round(Number(value) || 0).toLocaleString()}`;
+}
+
+function onlineDuration(minutes: number) {
+  if (minutes < 60) return `${Math.max(0, Math.round(minutes))} min`;
+  return `${(minutes / 60).toFixed(1)} hrs`;
+}
 
 export function HomeScreen() {
-  const router = useRouter();
-  const { balance } = useWallet();
-  const [isOnline, setIsOnline] = useState(true);
-  const [chatOpen, setChatOpen] = useState(false);
-  const switchProgress = useRef(new Animated.Value(1)).current;
-  const toggleOnline = () => {
-    const next = !isOnline;
-    setIsOnline(next);
+  const { token, user } = useAuth();
+  const [dashboard, setDashboard] = useState<DriverDashboard | null>(null);
+  const [requests, setRequests] = useState<AvailableRideRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatingAvailability, setUpdatingAvailability] = useState(false);
+  const [error, setError] = useState("");
+  const switchProgress = useRef(new Animated.Value(0)).current;
+
+  const loadHome = useCallback(async (showLoader = false) => {
+    if (!token) return;
+    if (showLoader) setLoading(true);
+    setError("");
+    try {
+      const nextDashboard = await driverApi.dashboard(token);
+      setDashboard(nextDashboard);
+      if (nextDashboard.availability.isOnline) {
+        try {
+          setRequests(await driverApi.availableRequests(token));
+        } catch (reason) {
+          setRequests([]);
+          setError(reason instanceof Error ? reason.message : "Could not load nearby requests.");
+        }
+      } else {
+        setRequests([]);
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not load your dashboard.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [token]);
+
+  useEffect(() => { void loadHome(true); }, [loadHome]);
+
+  useEffect(() => {
     Animated.spring(switchProgress, {
-      toValue: next ? 1 : 0,
+      toValue: dashboard?.availability.isOnline ? 1 : 0,
       useNativeDriver: true,
       tension: 80,
       friction: 8,
     }).start();
+  }, [dashboard?.availability.isOnline, switchProgress]);
+
+  const toggleOnline = async () => {
+    if (!token || !dashboard || updatingAvailability) return;
+    const next = !dashboard.availability.isOnline;
+    setUpdatingAvailability(true);
+    setError("");
+    try {
+      const availability = await driverApi.setAvailability(token, next);
+      setDashboard((current) => current ? {
+        ...current,
+        availability: { ...current.availability, ...availability },
+      } : current);
+      setRequests(next ? await driverApi.availableRequests(token) : []);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not update your availability.");
+    } finally {
+      setUpdatingAvailability(false);
+    }
   };
+
+  if (loading && !dashboard) {
+    return <View style={local.center}><ActivityIndicator color={colors.navy} size="large" /><Text style={local.loading}>Loading your dashboard…</Text></View>;
+  }
+
+  if (!dashboard) {
+    return (
+      <View style={local.center}>
+        <Ionicons name="cloud-offline-outline" size={34} color={colors.muted} />
+        <Text style={local.errorTitle}>Dashboard unavailable</Text>
+        <Text style={local.errorCopy}>{error}</Text>
+        <Pressable style={local.retry} onPress={() => void loadHome(true)}><Text style={local.retryText}>Try again</Text></Pressable>
+      </View>
+    );
+  }
+
+  const isOnline = dashboard.availability.isOnline;
+  const displayName = dashboard.driver.name || user?.name || "Driver";
+  const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
+  const vehicleDescription = dashboard.vehicle
+    ? [dashboard.vehicle.name, dashboard.vehicle.type, dashboard.vehicle.vehicleNumber].filter(Boolean).join(" · ")
+    : "No vehicle assigned";
+  const activeTrip = dashboard.activeTrip as { itemName?: string; status?: string } | null;
+
   return (
     <View style={styles.page}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 28 }}>
-        <View
-          style={[styles.header, { paddingHorizontal: responsive.horizontal }]}
-        >
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 28 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void loadHome(); }} />}
+      >
+        <View style={[styles.header, { paddingHorizontal: responsive.horizontal }]}>
           <View style={styles.headerRow}>
-            <Text style={styles.logo}>
-              Airgo<Text style={styles.logoAccent}>.ng</Text>
-            </Text>
-            <TouchableOpacity
-              onPress={() => setChatOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Open messages"
-            >
-              <Ionicons
-                name="chatbubble-outline"
-                size={21}
-                color={colors.muted}
-              />
-            </TouchableOpacity>
+            <Text style={styles.logo}>Airgo<Text style={styles.logoAccent}>.ng</Text></Text>
+            <View style={local.live}><View style={local.liveDot} /><Text style={local.liveText}>LIVE</Text></View>
           </View>
           <View style={styles.profileRow}>
-            <View style={styles.avatar} />
-            <View style={styles.profileCopy}>
-              <Text style={styles.name}>Victor</Text>
-              <Text style={styles.vehicle}>Golden · Sedan · EU466JKA</Text>
-            </View>
-            <View style={styles.rating}>
-              <Ionicons name="star" size={14} color={colors.yellow} />
-              <Text style={styles.ratingText}>4.9</Text>
-            </View>
+            <View style={[styles.avatar, local.avatar]}><Text style={local.initials}>{initials || "A"}</Text></View>
+            <View style={styles.profileCopy}><Text style={styles.name}>{displayName}</Text><Text numberOfLines={1} style={styles.vehicle}>{vehicleDescription}</Text></View>
+            <View style={styles.rating}><Ionicons name="star" size={14} color={colors.yellow} /><Text style={styles.ratingText}>{dashboard.rating.average ?? "New"}</Text></View>
           </View>
         </View>
-        <View
-          style={[styles.content, { paddingHorizontal: responsive.horizontal }]}
-        >
-          <Animated.View
-            style={[styles.onlineCard, !isOnline && styles.offlineCard]}
-          >
+
+        <View style={[styles.content, { paddingHorizontal: responsive.horizontal }]}>
+          {error ? <View style={local.errorBanner}><Ionicons name="alert-circle-outline" size={18} color="#b42318" /><Text style={local.errorBannerText}>{error}</Text></View> : null}
+
+          <Animated.View style={[styles.onlineCard, !isOnline && styles.offlineCard]}>
             <View style={[styles.onlineDot, !isOnline && styles.offlineDot]} />
             <View style={styles.availabilityCopy}>
-              <Text style={styles.onlineTitle}>
-                {isOnline ? "You are online" : "You are offline"}
-              </Text>
-              <Text style={styles.onlineSubtitle}>
-                {isOnline
-                  ? "Ride requests appear below"
-                  : "You will not receive ride requests"}
-              </Text>
+              <Text style={styles.onlineTitle}>{isOnline ? "You are online" : "You are offline"}</Text>
+              <Text style={styles.onlineSubtitle}>{isOnline ? `${requests.length} nearby request${requests.length === 1 ? "" : "s"}` : "You will not receive ride requests"}</Text>
             </View>
-            <TouchableOpacity
-              onPress={toggleOnline}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: isOnline }}
-              style={[styles.switchTrack, !isOnline && styles.offlineSwitch]}
-            >
-              <Animated.View
-                style={[
-                  styles.switchKnob,
-                  {
-                    transform: [
-                      {
-                        translateX: switchProgress.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [0, 23],
-                        }),
-                      },
-                    ],
-                  },
-                ]}
-              />
-            </TouchableOpacity>
+            {updatingAvailability ? <ActivityIndicator color={colors.navy} /> : (
+              <Pressable onPress={toggleOnline} accessibilityRole="switch" accessibilityState={{ checked: isOnline }} style={[styles.switchTrack, !isOnline && styles.offlineSwitch]}>
+                <Animated.View style={[styles.switchKnob, { transform: [{ translateX: switchProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 23] }) }] }]} />
+              </Pressable>
+            )}
           </Animated.View>
-          {!isOnline && (
-            <Animated.View style={styles.offlineAlert}>
-              <Ionicons
-                name="alert-circle-outline"
-                size={20}
-                color={colors.alert}
-              />
-              <Text style={styles.offlineAlertText}>
-                You are offline. Turn on availability to receive ride requests.
-              </Text>
-            </Animated.View>
-          )}
+
+          {!isOnline ? <View style={styles.offlineAlert}><Ionicons name="alert-circle-outline" size={20} color={colors.alert} /><Text style={styles.offlineAlertText}>You are offline. Turn on availability to receive ride requests.</Text></View> : null}
+          {activeTrip ? <View style={local.activeTrip}><Ionicons name="car-outline" size={22} color={colors.navy} /><View style={{ flex: 1 }}><Text style={local.activeTitle}>Active trip</Text><Text numberOfLines={1} style={local.activeText}>{activeTrip.itemName || "Current trip"} · {activeTrip.status}</Text></View></View> : null}
+
           <View style={styles.wallet}>
             <Ionicons name="wallet-outline" size={23} color={colors.white} />
-            <View style={{ marginLeft: 22 }}>
-              <Text style={styles.walletLabel}>Wallet</Text>
-              <Text style={styles.walletValue}>
-                ₦{balance.toLocaleString()}
-              </Text>
-            </View>
-            <Text style={styles.topUp}>Top up</Text>
+            <View style={{ marginLeft: 22 }}><Text style={styles.walletLabel}>Pending earnings</Text><Text style={styles.walletValue}>{money(dashboard.wallet.balance)}</Text></View>
+            <Text style={local.currency}>{dashboard.wallet.currency}</Text>
           </View>
+
           <View style={styles.stats}>
-            {[
-              ["5", "Trips today"],
-              ["₦18,600", "Earned today"],
-              ["4.2 hrs", "Online"],
-            ].map(([value, label]) => (
-              <View key={label} style={styles.stat}>
-                <Text style={styles.statValue}>{value}</Text>
-                <Text style={styles.statLabel}>{label}</Text>
-              </View>
+            {[[String(dashboard.stats.tripsToday), "Trips today"], [money(dashboard.stats.earningsToday), "Earned today"], [onlineDuration(dashboard.availability.onlineMinutesToday), "Online"]].map(([value, label]) => (
+              <View key={label} style={styles.stat}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></View>
             ))}
           </View>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Ride requests</Text>
-            <TouchableOpacity onPress={() => router.push("/requests")}>
-              <Text style={styles.seeAll}>See all</Text>
-            </TouchableOpacity>
-          </View>
-          <RideRequestCard />
+
+          <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Ride requests</Text><Text style={styles.seeAll}>{requests.length} nearby</Text></View>
+          {!isOnline ? <EmptyRequests message="Go online to load nearby requests." /> : requests.length ? requests.slice(0, 3).map((request) => (
+            <LiveRideRequestCard currentUserId={dashboard.driver._id || user?.id || ""} key={request._id} onChanged={() => loadHome()} request={request} token={token || ""} />
+          )) : <EmptyRequests message="No verified ride requests are nearby right now." />}
         </View>
       </ScrollView>
-      <Modal
-        visible={chatOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setChatOpen(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.chatKeyboard}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 18 : 0}
-        >
-          <View style={styles.chatOverlay}>
-            <ScrollView
-              contentContainerStyle={styles.chatOverlayContent}
-              keyboardShouldPersistTaps="handled"
-            >
-              <View style={styles.chatModal}>
-                <View style={styles.chatHeader}>
-                  <Text style={styles.chatTitle}>Messages</Text>
-                  <TouchableOpacity
-                    onPress={() => setChatOpen(false)}
-                    accessibilityLabel="Close messages"
-                  >
-                    <Ionicons name="close" size={22} color={colors.ink} />
-                  </TouchableOpacity>
-                </View>
-                <Text style={styles.chatEmpty}>No messages yet</Text>
-                <TextInput
-                  placeholder="Write a message..."
-                  placeholderTextColor={colors.muted}
-                  style={styles.chatInput}
-                  autoFocus
-                  returnKeyType="send"
-                  blurOnSubmit={false}
-                />
-                <TouchableOpacity
-                  style={styles.chatSend}
-                  onPress={() => setChatOpen(false)}
-                >
-                  <Text style={styles.chatSendText}>Send message</Text>
-                </TouchableOpacity>
-              </View>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
     </View>
   );
 }
+
+function EmptyRequests({ message }: { message: string }) {
+  return <View style={local.empty}><Ionicons name="navigate-outline" size={28} color={colors.muted} /><Text style={local.emptyText}>{message}</Text></View>;
+}
+
+const local = StyleSheet.create({
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30, backgroundColor: colors.background },
+  loading: { marginTop: 14, color: colors.muted },
+  errorTitle: { marginTop: 14, color: colors.ink, fontSize: 20, fontWeight: "700" },
+  errorCopy: { marginTop: 8, color: colors.muted, textAlign: "center" },
+  retry: { marginTop: 20, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.yellow },
+  retryText: { color: colors.ink, fontWeight: "600" },
+  avatar: { alignItems: "center", justifyContent: "center", backgroundColor: colors.navy },
+  initials: { color: colors.white, fontWeight: "700" },
+  live: { flexDirection: "row", alignItems: "center", gap: 5 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green },
+  liveText: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+  errorBanner: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12, padding: 11, borderRadius: 12, backgroundColor: "#fff1f0" },
+  errorBannerText: { flex: 1, color: "#b42318", fontSize: 13 },
+  activeTrip: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12, padding: 14, borderRadius: 15, backgroundColor: "#eeeeff" },
+  activeTitle: { color: colors.navy, fontWeight: "700" },
+  activeText: { marginTop: 3, color: colors.muted, fontSize: 13 },
+  currency: { marginLeft: "auto", color: "#d9d7ff", fontSize: 12, fontWeight: "600" },
+  empty: { marginTop: 14, alignItems: "center", padding: 28, borderRadius: 18, backgroundColor: "#fff" },
+  emptyText: { marginTop: 10, color: colors.muted, textAlign: "center", lineHeight: 20 },
+});

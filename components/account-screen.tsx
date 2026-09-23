@@ -1,115 +1,184 @@
-// @ts-nocheck
-import { Ionicons } from "../lib/icons";
 import { useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
 import { useAuth } from "../context/auth-context";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+  driverApi,
+  type DriverProfile,
+  type DriverWallet,
+  type NotificationPreferences,
+} from "../lib/driver-api";
+import { Ionicons } from "../lib/icons";
 import { colors, styles } from "./theme";
-import { useWallet } from "../context/wallet-context";
 
-const groups = [
-  {
-    title: "Vehicle",
-    items: [
-      ["car-outline", "Golden · Sedan", "EU466JKA"],
-      ["camera-outline", "Vehicle photos", ""],
-    ],
-  },
-  {
-    title: "Driving",
-    items: [
-      ["wallet-outline", "Wallet", "₦8,450"],
-      ["navigate-outline", "Trip history", ""],
-      ["document-text-outline", "Documents", "Verified"],
-    ],
-  },
-  {
-    title: "Account",
-    items: [
-      ["person-outline", "Personal information", ""],
-      ["notification-outline", "Notifications", ""],
-    ],
-  },
-  {
-    title: "Support",
-    items: [
-      ["call-outline", "Help centre", ""],
-      ["chatbox-outline", "Contact Airgo", ""],
-    ],
-  },
-] as const;
+const notificationLabels: Array<[keyof NotificationPreferences, string]> = [
+  ["rideRequests", "Ride requests"],
+  ["tripUpdates", "Trip updates"],
+  ["chatMessages", "Chat messages"],
+  ["payouts", "Payout updates"],
+  ["promotions", "Promotions"],
+];
+
+function money(value: number) {
+  return `₦${Math.round(Number(value) || 0).toLocaleString()}`;
+}
 
 export function AccountScreen() {
   const router = useRouter();
-  const { logout, user } = useAuth();
-  const { balance } = useWallet();
-  const accountGroups = groups.map((group) =>
-    group.title === "Driving"
-      ? {
-          ...group,
-          items: group.items.map((item) =>
-            item[1] === "Wallet"
-              ? ([item[0], item[1], `₦${balance.toLocaleString()}`] as const)
-              : item,
-          ),
-        }
-      : group,
-  );
+  const { logout, token, user } = useAuth();
+  const [profile, setProfile] = useState<DriverProfile | null>(null);
+  const [wallet, setWallet] = useState<DriverWallet | null>(null);
+  const [preferences, setPreferences] = useState<NotificationPreferences>({});
+  const [updatingPreference, setUpdatingPreference] = useState<keyof NotificationPreferences | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async (refresh = false) => {
+    if (!token) return;
+    if (refresh) setRefreshing(true);
+    else setLoading(true);
+    setError("");
+    try {
+      const [nextProfile, nextWallet, nextPreferences] = await Promise.all([
+        driverApi.profile(token),
+        driverApi.wallet(token),
+        driverApi.notificationPreferences(token),
+      ]);
+      setProfile(nextProfile);
+      setWallet(nextWallet);
+      setPreferences(nextPreferences);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not load your account.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [token]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const updatePreference = async (key: keyof NotificationPreferences, value: boolean) => {
+    if (!token || updatingPreference) return;
+    const previous = preferences;
+    setPreferences((current) => ({ ...current, [key]: value }));
+    setUpdatingPreference(key);
+    setError("");
+    try {
+      setPreferences(await driverApi.updateNotificationPreferences(token, { [key]: value }));
+    } catch (reason) {
+      setPreferences(previous);
+      setError(reason instanceof Error ? reason.message : "Could not update notification settings.");
+    } finally {
+      setUpdatingPreference(null);
+    }
+  };
+
+  const driver = profile?.driver;
+  const vehicle = profile?.vehicle;
+  const name = driver?.name || user?.name || "Airgo driver";
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
+  const vehicleName = vehicle ? [vehicle.name, vehicle.type].filter(Boolean).join(" · ") : "No vehicle assigned";
+  const photoCount = vehicle ? new Set([vehicle.image, ...(vehicle.images || [])].filter(Boolean)).size : 0;
+  const rating = profile?.rating.average;
+
+  if (loading && !profile) {
+    return <View style={local.center}><ActivityIndicator color={colors.navy} size="large" /><Text style={local.loadingText}>Loading account…</Text></View>;
+  }
+
   return (
     <ScrollView
-      style={styles.accountPage}
       contentContainerStyle={styles.accountContent}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}
+      style={styles.accountPage}
     >
       <Text style={styles.accountTitle}>Account</Text>
+      {error ? <View style={local.error}><Ionicons name="alert-circle-outline" size={18} color="#b42318" /><Text style={local.errorText}>{error}</Text></View> : null}
       <View style={styles.driverCard}>
-        <View style={styles.driverAvatar} />
-        <View>
-          <Text style={styles.driverName}>{user?.name || "Airgo driver"}</Text>
-          <Text style={styles.driverPhone}>{user?.phone || user?.email}</Text>
+        <View style={[styles.driverAvatar, local.avatar]}><Text style={local.initials}>{initials || "A"}</Text></View>
+        <View style={local.driverCopy}>
+          <Text style={styles.driverName}>{name}</Text>
+          <Text style={styles.driverPhone}>{driver?.phoneNumber || driver?.email || user?.email}</Text>
           <Text style={styles.driverVerified}>
-            <Ionicons
-              name="checkmark-circle-outline"
-              size={10}
-              color={colors.green}
-            />{" "}
-            Verified driver · <Text style={styles.driverStar}>★</Text> 4.9
+            <Ionicons name="checkmark-circle-outline" size={11} color={colors.green} /> Approved vehicle access
+            {rating !== null && rating !== undefined ? <Text> · <Text style={styles.driverStar}>★</Text> {rating.toFixed(1)}</Text> : null}
           </Text>
         </View>
       </View>
-      {accountGroups.map((group) => (
-        <View key={group.title}>
-          <Text style={styles.accountSectionTitle}>{group.title}</Text>
-          <View style={styles.accountGroup}>
-            {group.items.map(([icon, label, detail], index) => (
-              <TouchableOpacity
-                key={label}
-                style={[
-                  styles.accountRow,
-                  index < group.items.length - 1 && styles.accountRowDivider,
-                ]}
-              >
-                <Ionicons name={icon} size={16} color={colors.muted} />
-                <Text style={styles.accountRowLabel}>{label}</Text>
-                {detail ? (
-                  <Text style={styles.accountRowDetail}>{detail}</Text>
-                ) : null}
-                <Ionicons
-                  name="chevron-forward"
-                  size={16}
-                  color={colors.muted}
-                />
-              </TouchableOpacity>
-            ))}
+
+      <Section title="Vehicle">
+        <AccountRow icon="car-outline" label={vehicleName} detail={vehicle?.vehicleNumber || ""} />
+        <AccountRow icon="camera-outline" label="Vehicle photos" detail={`${photoCount} uploaded`} last />
+      </Section>
+
+      <Section title="Driving">
+        <AccountRow icon="wallet-outline" label="Pending earnings" detail={money(wallet?.balance || 0)} onPress={() => router.push("/(tabs)/wallet")} />
+        <AccountRow icon="navigate-outline" label="Trip history" onPress={() => router.push("/(tabs)/history")} />
+        <AccountRow icon="document-text-outline" label="Driver's licence" detail={driver?.driversLicenseUrl ? "Uploaded" : "Not uploaded"} last />
+      </Section>
+
+      <Section title="Personal information">
+        <AccountRow icon="person-outline" label="Email" detail={driver?.email || user?.email || ""} last />
+      </Section>
+
+      <Text style={styles.accountSectionTitle}>Notifications</Text>
+      <View style={styles.accountGroup}>
+        {notificationLabels.map(([key, label], index) => (
+          <View key={key} style={[styles.accountRow, index < notificationLabels.length - 1 && styles.accountRowDivider]}>
+            <Ionicons name="notification-outline" size={16} color={colors.muted} />
+            <Text style={styles.accountRowLabel}>{label}</Text>
+            {updatingPreference === key ? <ActivityIndicator color={colors.navy} size="small" /> : (
+              <Switch
+                onValueChange={(value) => void updatePreference(key, value)}
+                thumbColor={colors.white}
+                trackColor={{ false: "#d6d6d2", true: colors.navy }}
+                value={preferences[key] === true}
+              />
+            )}
           </View>
-        </View>
-      ))}
-      <TouchableOpacity
-        onPress={async () => {
-          await logout();
-          router.replace("/auth");
-        }}
-      >
+        ))}
+      </View>
+
+      <Pressable onPress={async () => { await logout(); router.replace("/auth"); }}>
         <Text style={styles.signOut}>Sign out</Text>
-      </TouchableOpacity>
+      </Pressable>
     </ScrollView>
   );
 }
+
+function Section({ children, title }: { children: React.ReactNode; title: string }) {
+  return <View><Text style={styles.accountSectionTitle}>{title}</Text><View style={styles.accountGroup}>{children}</View></View>;
+}
+
+function AccountRow({ detail, icon, label, last = false, onPress }: { detail?: string; icon: string; label: string; last?: boolean; onPress?: () => void }) {
+  const content = (
+    <>
+      <Ionicons name={icon} size={16} color={colors.muted} />
+      <Text numberOfLines={1} style={styles.accountRowLabel}>{label}</Text>
+      {detail ? <Text numberOfLines={1} style={[styles.accountRowDetail, local.detail]}>{detail}</Text> : null}
+      {onPress ? <Ionicons name="chevron-forward" size={16} color={colors.muted} /> : null}
+    </>
+  );
+  const rowStyle = [styles.accountRow, !last && styles.accountRowDivider];
+  return onPress ? <Pressable onPress={onPress} style={rowStyle}>{content}</Pressable> : <View style={rowStyle}>{content}</View>;
+}
+
+const local = StyleSheet.create({
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
+  loadingText: { marginTop: 12, color: colors.muted },
+  error: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 32, marginTop: 18, padding: 12, borderRadius: 12, backgroundColor: "#fff1f0" },
+  errorText: { flex: 1, color: "#b42318", fontSize: 13 },
+  avatar: { alignItems: "center", justifyContent: "center", backgroundColor: colors.navy },
+  initials: { color: colors.white, fontWeight: "700" },
+  driverCopy: { flex: 1 },
+  detail: { maxWidth: "40%" },
+});
