@@ -1,0 +1,225 @@
+import { apiRequest } from "./api-client";
+
+export type DriverVehicle = {
+  _id: string;
+  name?: string;
+  type?: string;
+  vehicleNumber?: string;
+  image?: string;
+  images?: string[];
+  isApproved?: boolean;
+};
+
+export type DriverRating = { average: number | null; count: number };
+
+export type DriverDashboard = {
+  driver: {
+    _id: string;
+    name: string;
+    email: string;
+    phoneNumber?: string;
+    profileImageUrl?: string;
+  };
+  vehicle: DriverVehicle | null;
+  rating: DriverRating;
+  availability: {
+    isOnline: boolean;
+    onlineSince: string | null;
+    onlineMinutesToday: number;
+  };
+  stats: { tripsToday: number; earningsToday: number };
+  earnings: {
+    pending: number;
+    paid: number;
+    failed: number;
+    totalEarnings: number;
+  };
+  wallet: { model: string; currency: "NGN"; balance: number };
+  activeTrip: Record<string, unknown> | null;
+};
+
+export type DriverOffer = {
+  driverId: string;
+  fare: number;
+  createdAt?: string;
+};
+
+export type AvailableRideRequest = {
+  _id: string;
+  fromAddress: string;
+  toAddress: string;
+  distance: number;
+  offeredPrice: string;
+  city?: string;
+  createdAt: string;
+  status: string;
+  driverOffers?: DriverOffer[];
+};
+
+export type DriverConversation = {
+  booking: {
+    _id: string;
+    itemName?: string;
+    clientName?: string;
+    status?: string;
+    updatedAt?: string;
+  };
+  lastMessage: { message?: string; text?: string; createdAt?: string };
+};
+
+export type DriverProfile = {
+  driver: DriverDashboard["driver"] & {
+    isApproved?: boolean;
+    driversLicenseUrl?: string;
+  };
+  vehicle: DriverVehicle | null;
+  rating: DriverRating;
+};
+
+export type DriverTrip = {
+  _id: string;
+  itemName: string;
+  clientName?: string;
+  deliveryAddress?: string;
+  totalPrice: string;
+  netPayout?: number;
+  status: string;
+  createdAt: string;
+  updatedAt?: string;
+  rating: { score: number; review?: string } | null;
+};
+
+export type ApiPage = {
+  hasMore: boolean;
+  nextCursor: string | null;
+  limit: number;
+};
+
+export type EarningsSummary = {
+  period: "today" | "week" | "month" | "all";
+  from: string | null;
+  pending: number;
+  paid: number;
+  failed: number;
+  totalEarnings: number;
+};
+
+export type WalletTransaction = {
+  _id: string;
+  driverPayoutAmount: number;
+  platformCommission: number;
+  amountCollected: number;
+  paymentStatus: "held" | "released" | "disputed" | "refunded";
+  payoutStatus: "pending" | "processing" | "success" | "failed";
+  createdAt: string;
+  payoutReleasedAt?: string;
+};
+
+export type DriverWallet = {
+  model: "escrow-earnings";
+  currency: "NGN";
+  balance: number;
+  summary: Omit<EarningsSummary, "period" | "from">;
+  transactions: WalletTransaction[];
+};
+
+export type NotificationPreferences = Partial<{
+  rideRequests: boolean;
+  tripUpdates: boolean;
+  chatMessages: boolean;
+  payouts: boolean;
+  promotions: boolean;
+}>;
+
+export const driverApi = {
+  profile: (token: string) =>
+    apiRequest<DriverProfile>("driver/me", { token }),
+
+  dashboard: (token: string) =>
+    apiRequest<DriverDashboard>("driver/dashboard", { token }),
+
+  availableRequests: (
+    token: string,
+    coordinates?: { latitude: number; longitude: number },
+  ) => {
+    const query = coordinates
+      ? `?lat=${encodeURIComponent(coordinates.latitude)}&lon=${encodeURIComponent(coordinates.longitude)}`
+      : "";
+    return apiRequest<AvailableRideRequest[]>(`ride-requests/available${query}`, {
+      token,
+    });
+  },
+
+  setAvailability: (
+    token: string,
+    isOnline: boolean,
+    coordinates?: { latitude: number; longitude: number },
+  ) =>
+    apiRequest<{
+      message: string;
+      isOnline: boolean;
+      onlineSince: string | null;
+      onlineMinutesToday: number;
+    }>("driver/availability", {
+      method: "PUT",
+      token,
+      body: { isOnline, ...coordinates },
+    }),
+
+  conversations: (token: string) =>
+    apiRequest<{ conversations: DriverConversation[] }>("driver/chats", {
+      token,
+    }),
+
+  trips: (
+    token: string,
+    options: {
+      period?: "today" | "week" | "month" | "all";
+      status?: "active" | "completed" | "cancelled" | "all";
+      cursor?: string | null;
+      limit?: number;
+    } = {},
+  ) => {
+    const query = new URLSearchParams();
+    query.set("period", options.period || "week");
+    query.set("status", options.status || "completed");
+    query.set("limit", String(options.limit || 10));
+    if (options.cursor) query.set("cursor", options.cursor);
+    return apiRequest<{ trips: DriverTrip[]; page: ApiPage }>(
+      `driver/trips?${query.toString()}`,
+      { token },
+    );
+  },
+
+  earnings: (
+    token: string,
+    period: "today" | "week" | "month" | "all" = "week",
+  ) => apiRequest<EarningsSummary>(`driver/earnings/summary?period=${period}`, { token }),
+
+  wallet: (token: string) =>
+    apiRequest<DriverWallet>("driver/wallet", { token }),
+
+  notificationPreferences: (token: string) =>
+    apiRequest<NotificationPreferences>("driver/notification-preferences", { token }),
+
+  updateNotificationPreferences: (
+    token: string,
+    preferences: NotificationPreferences,
+  ) => apiRequest<NotificationPreferences>("driver/notification-preferences", {
+    method: "PUT",
+    token,
+    body: preferences,
+  }),
+
+  submitBid: (token: string, requestId: string, fare: number) =>
+    apiRequest<{ message: string }>(
+      `ride-requests/${encodeURIComponent(requestId)}/driver-offers`,
+      { method: "POST", token, body: { fare } },
+    ),
+
+  withdrawBid: (token: string, requestId: string) =>
+    apiRequest<{ message: string }>(
+      `ride-requests/${encodeURIComponent(requestId)}/driver-offers/me`,
+      { method: "DELETE", token },
+    ),
+};
