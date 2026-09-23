@@ -109,7 +109,7 @@ export function AddCarScreen({
     >
       <View style={styles.hireFormHeader}>
         <TouchableOpacity onPress={onBack} accessibilityLabel="Go back">
-          <Ionicons name="arrow-back" size={24} color={colors.ink} />
+          <Ionicons name="arrow-back" size={20} color={colors.ink} />
         </TouchableOpacity>
         <Text style={styles.hireFormTitle}>Add a car</Text>
       </View>
