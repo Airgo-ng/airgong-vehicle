@@ -130,12 +130,12 @@ export function CarHireScreen() {
             style={styles.hireRequestCard}
             accessibilityRole="button"
           >
-            <Ionicons name="chatbubble-outline" size={32} color={colors.navy} />
+            <Ionicons name="chatbubble-outline" size={20} color={colors.navy} />
             <View style={styles.hireRequestCopy}>
               <Text style={styles.hireRequestTitle}>{request.title}</Text>
               <Text style={styles.hireRequestSubtitle}>{request.subtitle}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={28} color={colors.navy} />
+            <Ionicons name="chevron-forward" size={20} color={colors.navy} />
           </TouchableOpacity>
         ))}
         <View style={styles.hireStats}>

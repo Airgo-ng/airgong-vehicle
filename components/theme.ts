@@ -222,7 +222,7 @@ export const styles = StyleSheet.create({
     gap: 20,
   },
   hireRequestCopy: { flex: 1, padding: 0 },
-  hireRequestTitle: { color: colors.navy, fontSize: 20 },
+  hireRequestTitle: { color: colors.navy, fontSize: 18 },
   hireRequestSubtitle: { color: colors.muted, fontSize: 11, marginTop: 5 },
   hireStats: { flexDirection: "row", gap: 18, marginVertical: 25 },
   hireStatCard: {
