@@ -109,7 +109,7 @@ export function AddCarScreen({
     >
       <View style={styles.hireFormHeader}>
         <TouchableOpacity onPress={onBack} accessibilityLabel="Go back">
-          <Ionicons name="arrow-back" size={20} color={colors.ink} />
+          <Ionicons name="arrow-back" size={29} color={colors.ink} />
         </TouchableOpacity>
         <Text style={styles.hireFormTitle}>Add a car</Text>
       </View>
@@ -148,7 +148,7 @@ export function AddCarScreen({
           </TouchableOpacity>
         </View>
         <Text style={styles.hireHelper}>
-          Tap Add photo to meet the 5-photo minimum.
+          Drag to reorder. The first photo is the cover guests see first.
         </Text>
         <Text style={styles.hireFormSectionTitle}>Car information</Text>
         {field("NAME", "name", "e.g. Mercedes-Benz G-Class")}
@@ -191,13 +191,13 @@ export function AddCarScreen({
                 values.chargeType === choice && styles.hireChoiceSelected,
               ]}
             >
-              <Text>{choice}</Text>
+              <Text style={styles.hireChoiceSelectedText}>{choice}</Text>
             </TouchableOpacity>
           ))}
         </View>
         <View style={styles.hireCommission}>
           <Text>
-            Shield Airgo takes 11% of whichever price the customer books.
+           Airgo takes 11% of whichever price the customer books. On ₦25,000 you receive ₦22,250.
           </Text>
         </View>
         <Text style={styles.hireFormSectionTitle}>Assign a driver</Text>

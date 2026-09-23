@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { Whistle } from "lucide-react-native";
 import { Dimensions, StyleSheet } from "react-native";
 
 export const { width: screenWidth } = Dimensions.get("window");
@@ -398,17 +399,17 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 24,
   },
-  hireFormTitle: { color: colors.ink, fontSize: 23 },
+  hireFormTitle: { color: colors.ink, fontSize: 20 },
   hireFormContent: { padding: 20, paddingBottom: 130 },
   hireStandards: {
     backgroundColor: "#fff5df",
     borderRadius: 16,
     padding: 16,
     gap: 9,
-    marginBottom: 30,
+    marginBottom: 10,
   },
-  hireStandardsTitle: { color: "#c27d00", fontSize: 18 },
-  hireStandardsText: { color: colors.muted, fontSize: 16 },
+  hireStandardsTitle: { color: "#c27d00", fontSize: 15 },
+  hireStandardsText: { color: colors.muted, fontSize: 13 },
   hirePhotosHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -416,12 +417,12 @@ export const styles = StyleSheet.create({
   },
   hireFormSectionTitle: {
     color: colors.ink,
-    fontSize: 27,
+    fontSize: 21,
     fontWeight: "700",
-    marginTop: 26,
+    marginTop: 20,
     marginBottom: 18,
   },
-  hirePhotoCount: { color: "#c27d00", fontSize: 15 },
+  hirePhotoCount: { color: "#c27d00", fontSize: 13 },
   hirePhotoRow: { flexDirection: "row", gap: 10 },
   hirePhotoSlot: {
     width: 138,
@@ -433,7 +434,7 @@ export const styles = StyleSheet.create({
   },
   hireAddPhoto: {
     flex: 1,
-    height: 48,
+    height: 30,
     borderWidth: 2,
     borderStyle: "dashed",
     borderColor: colors.navy,
@@ -447,9 +448,9 @@ export const styles = StyleSheet.create({
   hireAddPhotoText: { color: colors.navy, fontSize: 13 },
   hireHelper: {
     color: colors.muted,
-    fontSize: 14,
-    marginTop: 10,
-    lineHeight: 20,
+    fontSize: 13,
+    marginTop: 5,
+    lineHeight: 15,
   },
   hireFormField: { marginBottom: 16 },
   hireFieldLabel: {
@@ -481,11 +482,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   hireChoiceSelected: {
-    backgroundColor: colors.navy,
+    backgroundColor: colors.yellow,
     borderColor: colors.navy,
+    color: Whistle,
   },
   hireChoiceText: { color: colors.muted },
-  hireChoiceSelectedText: { color: colors.white },
+  hireChoiceSelectedText: { color: "gray" },
   hireChargeChoice: {
     flex: 1,
     borderWidth: 1,
@@ -493,12 +495,13 @@ export const styles = StyleSheet.create({
     borderRadius: 24,
     paddingVertical: 12,
     alignItems: "center",
+    color: "white",
   },
   hireCommission: {
     backgroundColor: colors.paleBlue,
     borderRadius: 14,
-    padding: 14,
-    marginTop: 8,
+    padding: 10,
+    marginTop: 4,
   },
   hireConfirm: {
     flexDirection: "row",
@@ -634,9 +637,9 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
   },
   hireCommission: {
-    marginHorizontal: 32,
-    marginTop: 24,
-    padding: 20,
+    marginHorizontal: 30,
+    marginTop: 20,
+    padding: 15,
     borderRadius: 20,
     backgroundColor: colors.paleBlue,
     flexDirection: "row",
