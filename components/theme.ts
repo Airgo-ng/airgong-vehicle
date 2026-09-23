@@ -710,7 +710,7 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.mint,
   },
-  hireResultTitle: { color: colors.green, fontSize: 21, fontWeight: "700" },
+  hireResultTitle: { color: "red", fontSize: 21, fontWeight: "700" },
   hireResultText: { color: colors.muted, fontSize: 16, marginTop: 8 },
   bidSheetOverlay: {
     position: "absolute",
