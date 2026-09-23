@@ -27,7 +27,7 @@ export function EarningsScreen() {
           <View style={styles.earningsRelease}>
             <Ionicons
               name="shield-checkmark-outline"
-              size={27}
+              size={20}
               color="#d9d7ff"
             />
             <Text style={styles.earningsReleaseText}>
