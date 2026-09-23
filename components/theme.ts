@@ -190,8 +190,8 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.avatar,
   },
   hireDriver: { fontSize: 30, color: colors.ink, fontWeight: "600" },
-  hireLocation: { fontSize: 15, color: colors.muted, marginTop: 8 },
-  hireBody: { padding: 32, backgroundColor: "white" },
+  hireLocation: { fontSize: 15, color: colors.muted, marginTop: 2 },
+  hireBody: { paddingHorizontal: 32, paddingVertical: 2, backgroundColor: "white" },
   hireSectionHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -202,8 +202,8 @@ export const styles = StyleSheet.create({
     color: colors.ink,
     fontSize: 20,
     fontWeight: "700",
-    marginTop: 9,
-    marginBottom: 6,
+    marginTop: 0,
+    marginBottom: 2,
   },
   hireBadge: {
     backgroundColor: "#fff8eb",
