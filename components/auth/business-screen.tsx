@@ -41,10 +41,12 @@ export function BusinessScreen() {
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/auth/signup")
+          }
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={29} color="#202020" />
+          <Ionicons name="arrow-back" size={34} color="#202020" />
         </Pressable>
         <Progress />
         <Text style={styles.title}>What is your business?</Text>
@@ -68,7 +70,7 @@ export function BusinessScreen() {
                 >
                   <Ionicons
                     name={option.icon}
-                    size={20}
+                    size={30}
                     color={isSelected ? "#fff" : "#73736f"}
                   />
                 </View>
@@ -93,7 +95,10 @@ export function BusinessScreen() {
           onPress={() =>
             router.push(
               selected === "car-hire"
-                ? "/auth/verify-vehicles"
+                ? {
+                    pathname: "/auth/verify-vehicles",
+                    params: { role: "car-hire" },
+                  }
                 : "/auth/verify-driving",
             )
           }

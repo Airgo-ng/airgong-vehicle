@@ -1,14 +1,15 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "../../lib/icons";
 
 export default function ReviewScreen() {
   const router = useRouter();
+  const { role } = useLocalSearchParams<{ role?: string }>();
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.page}>
         <View style={styles.icon}>
-          <Ionicons name="refresh" size={19} color="#c98900" />
+          <Ionicons name="refresh" size={48} color="#c98900" />
         </View>
         <Text style={styles.title}>We are reviewing your details</Text>
         <Text style={styles.subtitle}>
@@ -27,7 +28,7 @@ export default function ReviewScreen() {
           <Status color="#ededeb" label="Account activated" muted />
         </View>
         <View style={styles.notice}>
-          <Ionicons name="alert-outline" size={20} color="#c98900" />
+          <Ionicons name="alert-outline" size={34} color="#c98900" />
           <Text style={styles.noticeText}>
             Guests cannot see your listings yet. Nothing goes public until Airgo
             approves your documents.
@@ -37,7 +38,12 @@ export default function ReviewScreen() {
           <Pressable
             accessibilityRole="button"
             style={styles.primary}
-            onPress={() => router.push("/auth/live")}
+            onPress={() =>
+              router.push({
+                pathname: "/auth/live",
+                params: { role: role ?? "driving" },
+              })
+            }
           >
             <Text style={styles.primaryText}>Set up my listings</Text>
           </Pressable>

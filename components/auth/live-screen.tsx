@@ -1,9 +1,11 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "../../lib/icons";
 
 export default function LiveScreen() {
   const router = useRouter();
+  const { role } = useLocalSearchParams<{ role?: string }>();
+  const dashboardRoute = role === "car-hire" ? "/car-hire" : "/(tabs)";
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.page}>
@@ -21,13 +23,18 @@ export default function LiveScreen() {
           <Pressable
             accessibilityRole="button"
             style={styles.primary}
-            onPress={() => router.push("/auth/fund-wallet")}
+            onPress={() =>
+              router.push({
+                pathname: "/auth/fund-wallet",
+                params: { role: role ?? "driving" },
+              })
+            }
           >
             <Text style={styles.primaryText}>Set up my listings</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => router.replace(dashboardRoute)}
           >
             <Text style={styles.secondaryText}>Go to dashboard</Text>
           </Pressable>
@@ -36,9 +43,10 @@ export default function LiveScreen() {
     </SafeAreaView>
   );
 }
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#f8f9fb" },
-  page: { flex: 1, paddingHorizontal: 32, paddingTop: 40, paddingBottom: 66 },
+  page: { flex: 1, paddingHorizontal: 24, paddingTop: 96, paddingBottom: 32 },
   content: { alignItems: "center" },
   icon: {
     width: 40,
@@ -47,22 +55,22 @@ const styles = StyleSheet.create({
     backgroundColor: "#e7f5ee",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 20,
+    marginBottom: 38,
     borderWidth: 3,
     borderColor: "#178f5d",
   },
   title: {
     color: "#1c1c1c",
-    fontSize: 30,
-    lineHeight: 38,
+    fontSize: 38,
+    lineHeight: 46,
     fontWeight: "600",
     letterSpacing: -1.6,
     textAlign: "center",
   },
   subtitle: {
     color: "#70706c",
-    fontSize: 17,
-    lineHeight: 25,
+    fontSize: 18,
+    lineHeight: 22,
     marginTop: 10,
     textAlign: "center",
   },
@@ -76,21 +84,25 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   primaryText: { color: "#111", fontSize: 20, fontWeight: "500" },
-  secondaryText: { color: "#080891", fontSize: 16, fontWeight: "500" },
+  secondaryText: { color: "#080891", fontSize: 20, fontWeight: "500" },
 });
 
 export function FundWalletScreen() {
   const router = useRouter();
+  const { role } = useLocalSearchParams<{ role?: string }>();
+  const dashboardRoute = role === "car-hire" ? "/car-hire" : "/(tabs)";
   return (
     <SafeAreaView style={walletStyles.safeArea}>
       <View style={walletStyles.page}>
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/auth/live")
+          }
           style={walletStyles.back}
         >
-          <Ionicons name="arrow-back" size={29} color="#202020" />
+          <Ionicons name="arrow-back" size={34} color="#202020" />
         </Pressable>
         <View style={walletStyles.progress}>
           {[0, 1, 2, 3].map((step) => (
@@ -103,11 +115,11 @@ export function FundWalletScreen() {
           accept jobs.
         </Text>
         <View style={walletStyles.info}>
-          {/* <Text style={walletStyles.infoText}>
-            • Keep at least ₦1,000 to stay active • 11% is taken each time
-            you accept a job• Passengers pay your fare directly, in cash or
+          <Text style={walletStyles.infoText}>
+            • Keep at least ₦1,000 to stay active\n\n• 11% is taken each time
+            you accept a job\n\n• Passengers pay your fare directly, in cash or
             transfer\n\n• Cancelled jobs are refunded to your wallet
-          </Text> */}
+          </Text>
         </View>
         <Text style={walletStyles.label}>How much to start with?</Text>
         <View style={walletStyles.amount}>
@@ -137,13 +149,13 @@ export function FundWalletScreen() {
           <Pressable
             accessibilityRole="button"
             style={walletStyles.primary}
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => router.replace(dashboardRoute)}
           >
             <Text style={walletStyles.primaryText}>Fund wallet and start</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.replace("/(tabs)")}
+            onPress={() => router.replace(dashboardRoute)}
           >
             <Text style={walletStyles.secondaryText}>I will do this later</Text>
           </Pressable>

@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "../../lib/icons";
@@ -30,6 +30,7 @@ const documents: DocumentItem[] = [
 
 export function VerifyVehiclesScreen() {
   const router = useRouter();
+  const { role } = useLocalSearchParams<{ role?: string }>();
   const [uploaded, setUploaded] = useState<string[]>([]);
 
   const toggleUpload = (title: string) => {
@@ -46,10 +47,14 @@ export function VerifyVehiclesScreen() {
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace("/auth/business")
+          }
           style={styles.backButton}
         >
-          <Ionicons name="arrow-back" size={29} color="#202020" />
+          <Ionicons name="arrow-back" size={34} color="#202020" />
         </Pressable>
         <View style={styles.progress} accessibilityLabel="Step 3 of 3">
           {[0, 1, 2].map((step) => (
@@ -69,7 +74,7 @@ export function VerifyVehiclesScreen() {
             <View style={styles.checkBox}>
               <Ionicons
                 name="checkmark-circle-outline"
-                size={20}
+                size={34}
                 color="#15945e"
               />
             </View>
@@ -97,7 +102,7 @@ export function VerifyVehiclesScreen() {
                     name={
                       isUploaded ? "checkmark-circle-outline" : document.icon
                     }
-                    size={20}
+                    size={34}
                     color={isUploaded ? "#15945e" : "#73736f"}
                   />
                 </View>
@@ -119,7 +124,12 @@ export function VerifyVehiclesScreen() {
         <Pressable
           accessibilityRole="button"
           style={styles.submitButton}
-          onPress={() => router.push("/auth/review")}
+          onPress={() =>
+            router.push({
+              pathname: "/auth/review",
+              params: { role: role ?? "car-hire" },
+            })
+          }
         >
           <Text style={styles.submitText}>Submit for review</Text>
         </Pressable>
@@ -200,7 +210,13 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     marginTop: 1,
   },
-  uploadText: { color: "#080891", fontSize: 12, fontWeight: "600",  marginBottom: 28, marginRight: 4 },
+  uploadText: {
+    color: "#080891",
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 28,
+    marginRight: 4,
+  },
   submitButton: {
     minHeight: 60,
     borderRadius: 17,
