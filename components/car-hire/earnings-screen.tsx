@@ -14,12 +14,12 @@ export function EarningsScreen() {
       <ScrollView contentContainerStyle={styles.earningsContent}>
         <View style={styles.earningsHeader}>
           <View>
-            <Text style={styles.earningsLogo}>
+            {/* <Text style={styles.earningsLogo}>
               Airgo<Text style={styles.earningsLogoAccent}>.ng</Text>
-            </Text>
+            </Text> */}
             <Text style={styles.earningsTitle}>Earnings</Text>
           </View>
-          <Ionicons name="chatbubble-outline" size={28} color={colors.muted} />
+          {/* <Ionicons name="chatbubble-outline" size={28} color={colors.muted} /> */}
         </View>
         <View style={styles.earningsEscrow}>
           <Text style={styles.earningsEscrowLabel}>Held in escrow</Text>

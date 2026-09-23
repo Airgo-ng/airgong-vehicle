@@ -94,7 +94,7 @@ export const styles = StyleSheet.create({
   earningsHeader: {
     backgroundColor: colors.white,
     paddingHorizontal: 32,
-    paddingTop: 70,
+    paddingTop: 50,
     paddingBottom: 32,
     flexDirection: "row",
     justifyContent: "space-between",
@@ -563,7 +563,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     gap: 26,
   },
-  requestsTitle: { fontSize: 20, color: colors.ink, fontWeight: "500" },
+  requestsTitle: { fontSize: 30, color: colors.ink, fontWeight: "700" },
   walletSummary: {
     width: 360,
     marginHorizontal: 30,

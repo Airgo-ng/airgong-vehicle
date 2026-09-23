@@ -33,9 +33,9 @@ export function HireRequestsScreen({
       <ScrollView contentContainerStyle={styles.hireRequestContent}>
         <View style={styles.requestsHeader}>
           <TouchableOpacity onPress={onBack} accessibilityLabel="Go back">
-            <Ionicons name="arrow-back" size={29} style={{marginLeft: 10}} color={colors.ink} />
+            {/* <Ionicons name="arrow-back" size={29} style={{marginLeft: 10}} color={colors.ink} /> */}
           </TouchableOpacity>
-          <Text style={styles.requestsTitle}>Hire requests</Text>
+          <Text style={styles.requestsTitle}>Requests</Text>
         </View>
         <View style={styles.walletSummary}>
           <Ionicons name="wallet-outline" size={29} color={colors.green} />
