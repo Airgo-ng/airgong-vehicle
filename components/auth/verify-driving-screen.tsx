@@ -1,18 +1,28 @@
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { useAuth } from "../../context/auth-context";
 
 export function VerifyDrivingScreen() {
   const router = useRouter();
+  const { registration, updateRegistration } = useAuth();
   const [licenceUploaded, setLicenceUploaded] = useState(false);
 
   const pickLicence = async () => {
     const result = await DocumentPicker.getDocumentAsync({
       type: ["image/*", "application/pdf"],
     });
-    if (!result.canceled) setLicenceUploaded(true);
+    if (!result.canceled) {
+      const uri = result.assets[0]?.uri;
+      if (!uri) return;
+      setLicenceUploaded(true);
+      updateRegistration({
+        documents: { ...registration.documents, "Driver’s licence": uri },
+      });
+    }
   };
 
   return (
@@ -80,7 +90,9 @@ export function VerifyDrivingScreen() {
                   licenceUploaded ? styles.uploadedText : styles.cardSubtitle
                 }
               >
-                {licenceUploaded ? "Uploaded" : "Valid and not expired"}
+                {licenceUploaded
+                  ? "Selected for verification"
+                  : "Valid and not expired"}
               </Text>
             </View>
             {!licenceUploaded && <Text style={styles.uploadText}>Upload</Text>}

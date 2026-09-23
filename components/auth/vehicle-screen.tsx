@@ -1,20 +1,46 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  Pressable,
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { useAuth } from "../../context/auth-context";
 
 export default function VehicleScreen() {
   const router = useRouter();
-  const [vehicle, setVehicle] = useState({ make: "", colour: "", plate: "" });
+  const { registration, submitRegistration, updateRegistration } = useAuth();
+  const { vehicle } = registration;
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const update = (key: keyof typeof vehicle, value: string) =>
-    setVehicle((current) => ({ ...current, [key]: value }));
+    updateRegistration({ vehicle: { ...vehicle, [key]: value } });
+
+  const submit = async () => {
+    setError("");
+    if (
+      !vehicle.make.trim() ||
+      !vehicle.colour.trim() ||
+      !vehicle.plate.trim()
+    ) {
+      setError("Complete all vehicle details.");
+      return;
+    }
+    setLoading(true);
+    try {
+      await submitRegistration();
+      router.replace({
+        pathname: "/auth/review",
+        params: { role: registration.business },
+      });
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Unable to submit your application.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -60,12 +86,20 @@ export default function VehicleScreen() {
             autoCapitalize="characters"
           />
         </View>
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
-          style={styles.button}
-          onPress={() => router.push("/auth/review")}
+          disabled={loading}
+          style={[styles.button, loading && styles.disabledButton]}
+          onPress={submit}
         >
-          <Text style={styles.buttonText}>Continue</Text>
+          <Text style={styles.buttonText}>
+            {loading ? "Submitting…" : "Submit for review"}
+          </Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -134,4 +168,6 @@ const styles = StyleSheet.create({
     marginTop: "auto",
   },
   buttonText: { color: "#171717", fontSize: 20, fontWeight: "500" },
+  error: { color: "#b42318", fontSize: 14, marginTop: 18 },
+  disabledButton: { opacity: 0.6 },
 });

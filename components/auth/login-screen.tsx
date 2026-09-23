@@ -2,18 +2,66 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { dashboardFor, useAuth } from "../../context/auth-context";
 
 export function LoginScreen() {
   const router = useRouter();
+  const { login, requestPasswordReset } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const submit = async () => {
+    setError("");
+    setNotice("");
+    if (!email.includes("@") || !email.includes(".")) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (!password) {
+      setError("Enter your password.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const user = await login(email.trim().toLowerCase(), password);
+      router.replace(dashboardFor(user));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to sign in.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const forgotPassword = async () => {
+    setError("");
+    setNotice("");
+    if (!email.trim()) {
+      setError("Enter your email address first.");
+      return;
+    }
+    setLoading(true);
+    try {
+      setNotice(await requestPasswordReset(email));
+    } catch (reason) {
+      setError(
+        reason instanceof Error ? reason.message : "Unable to request a reset.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -41,6 +89,8 @@ export function LoginScreen() {
             placeholder="victor@ogbhotel.com"
             keyboardType="email-address"
             active
+            value={email}
+            onChangeText={setEmail}
           />
           <Field
             label="PASSWORD"
@@ -48,11 +98,20 @@ export function LoginScreen() {
             secureTextEntry={!showPassword}
             trailingIcon={showPassword ? "eye-off-outline" : "eye-outline"}
             onTrailingPress={() => setShowPassword((visible) => !visible)}
+            value={password}
+            onChangeText={setPassword}
+            onSubmitEditing={submit}
           />
         </View>
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
         <Pressable
           accessibilityRole="button"
-          onPress={() => {}}
+          onPress={forgotPassword}
           style={styles.forgotButton}
         >
           <Text style={styles.forgotText}>Forgot your password?</Text>
@@ -60,10 +119,13 @@ export function LoginScreen() {
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            style={styles.signInButton}
-            onPress={() => router.replace("/(tabs)")}
+            disabled={loading}
+            style={[styles.signInButton, loading && styles.disabledButton]}
+            onPress={submit}
           >
-            <Text style={styles.signInText}>Sign in</Text>
+            <Text style={styles.signInText}>
+              {loading ? "Please wait…" : "Sign in"}
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -87,6 +149,9 @@ function Field({
   trailingIcon,
   onTrailingPress,
   active,
+  value,
+  onChangeText,
+  onSubmitEditing,
 }: {
   label: string;
   placeholder: string;
@@ -95,6 +160,9 @@ function Field({
   trailingIcon?: string;
   onTrailingPress?: () => void;
   active?: boolean;
+  value: string;
+  onChangeText: (value: string) => void;
+  onSubmitEditing?: () => void;
 }) {
   return (
     <View style={styles.field}>
@@ -108,6 +176,9 @@ function Field({
           secureTextEntry={secureTextEntry}
           style={styles.input}
           autoCapitalize="none"
+          value={value}
+          onChangeText={onChangeText}
+          onSubmitEditing={onSubmitEditing}
         />
         <Pressable
           accessibilityLabel={
@@ -186,4 +257,7 @@ const styles = StyleSheet.create({
   },
   signInText: { color: "#171717", fontSize: 22, fontWeight: "500" },
   partnerText: { color: "#080891", fontSize: 18 },
+  error: { color: "#b42318", fontSize: 14, marginTop: 12 },
+  notice: { color: "#178f5d", fontSize: 14, marginTop: 12 },
+  disabledButton: { opacity: 0.6 },
 });

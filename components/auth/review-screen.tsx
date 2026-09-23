@@ -1,10 +1,10 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
 
 export default function ReviewScreen() {
   const router = useRouter();
-  const { role } = useLocalSearchParams<{ role?: string }>();
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.page}>
@@ -38,14 +38,9 @@ export default function ReviewScreen() {
           <Pressable
             accessibilityRole="button"
             style={styles.primary}
-            onPress={() =>
-              router.push({
-                pathname: "/auth/live",
-                params: { role: role ?? "driving" },
-              })
-            }
+            onPress={() => router.replace("/auth/login")}
           >
-            <Text style={styles.primaryText}>Set up my listings</Text>
+            <Text style={styles.primaryText}>Go to sign in</Text>
           </Pressable>
           <Pressable accessibilityRole="button" style={styles.secondary}>
             <Text style={styles.secondaryText}>Contact Airgo support</Text>

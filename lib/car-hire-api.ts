@@ -6,6 +6,7 @@ export type HireCar = {
   seats: number;
   status: "on-hire" | "available" | "photos-needed";
   photoCount?: number;
+  coverPhoto?: string | null;
 };
 export type AssignedDriver = { name: string; phone: string };
 export type RecentHire = {

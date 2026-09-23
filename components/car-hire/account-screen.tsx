@@ -1,4 +1,6 @@
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useAuth } from "../../context/auth-context";
 import { Ionicons } from "../../lib/icons";
 import { styles, colors } from "../theme";
 
@@ -41,6 +43,8 @@ function AccountGroup({
 }
 
 export function PartnerAccountScreen() {
+  const router = useRouter();
+  const { logout, user } = useAuth();
   return (
     <View style={styles.partnerAccountPage}>
       <ScrollView contentContainerStyle={styles.partnerAccountContent}>
@@ -48,7 +52,9 @@ export function PartnerAccountScreen() {
         <View style={styles.partnerProfileCard}>
           <View style={styles.partnerAvatar} />
           <View>
-            <Text style={styles.partnerName}>Victor Okeibunor</Text>
+            <Text style={styles.partnerName}>
+              {user?.name || "Airgo partner"}
+            </Text>
             <Text style={styles.partnerEmail}>victor@email.com</Text>
             <Text style={styles.partnerVerified}>Verified partner</Text>
           </View>
@@ -79,6 +85,10 @@ export function PartnerAccountScreen() {
         <TouchableOpacity
           accessibilityRole="button"
           style={styles.partnerSignOut}
+          onPress={async () => {
+            await logout();
+            router.replace("/auth");
+          }}
         >
           <Text style={styles.partnerSignOutText}>Sign out</Text>
         </TouchableOpacity>

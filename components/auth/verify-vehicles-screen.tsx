@@ -1,8 +1,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { useAuth } from "../../context/auth-context";
 
 type DocumentItem = { title: string; description: string; icon: string };
 
@@ -32,25 +34,49 @@ const documents: DocumentItem[] = [
 export function VerifyVehiclesScreen() {
   const router = useRouter();
   const { role } = useLocalSearchParams<{ role?: string }>();
+  const { registration, submitRegistration, updateRegistration } = useAuth();
   const [uploaded, setUploaded] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const pickDocument = async (title: string) => {
     const result = await DocumentPicker.getDocumentAsync({
       type: ["image/*", "application/pdf"],
     });
     if (!result.canceled) {
+      const uri = result.assets[0]?.uri;
+      if (!uri) return;
       setUploaded((current) =>
         current.includes(title) ? current : [...current, title],
       );
+      updateRegistration({
+        documents: { ...registration.documents, [title]: uri },
+      });
     }
   };
 
-  const toggleUpload = (title: string) => {
-    setUploaded((current) =>
-      current.includes(title)
-        ? current.filter((item) => item !== title)
-        : [...current, title],
-    );
+  const submit = async () => {
+    setError("");
+    if (uploaded.length !== documents.length) {
+      setError("Upload all required vehicle and driver documents.");
+      return;
+    }
+    setLoading(true);
+    try {
+      await submitRegistration();
+      router.replace({
+        pathname: "/auth/review",
+        params: { role: role ?? "car-hire" },
+      });
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Unable to submit your application.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -60,9 +86,7 @@ export function VerifyVehiclesScreen() {
           accessibilityLabel="Go back"
           accessibilityRole="button"
           onPress={() =>
-            router.canGoBack()
-              ? router.back()
-              : router.replace("/auth/business")
+            router.canGoBack() ? router.back() : router.replace("/auth/role")
           }
           style={styles.backButton}
         >
@@ -125,7 +149,9 @@ export function VerifyVehiclesScreen() {
                       isUploaded ? styles.uploadedText : styles.cardSubtitle
                     }
                   >
-                    {isUploaded ? "Uploaded" : document.description}
+                    {isUploaded
+                      ? "Selected for verification"
+                      : document.description}
                   </Text>
                 </View>
                 {!isUploaded && <Text style={styles.uploadText}>Upload</Text>}
@@ -133,17 +159,20 @@ export function VerifyVehiclesScreen() {
             );
           })}
         </View>
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
-          style={styles.submitButton}
-          onPress={() =>
-            router.push({
-              pathname: "/auth/review",
-              params: { role: role ?? "car-hire" },
-            })
-          }
+          disabled={loading}
+          style={[styles.submitButton, loading && styles.disabledButton]}
+          onPress={submit}
         >
-          <Text style={styles.submitText}>Submit for review</Text>
+          <Text style={styles.submitText}>
+            {loading ? "Submitting…" : "Submit for review"}
+          </Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -238,6 +267,8 @@ const styles = StyleSheet.create({
     marginTop: 25,
   },
   submitText: { color: "#171717", fontSize: 18, fontWeight: "500" },
+  error: { color: "#b42318", fontSize: 13, marginTop: 12 },
+  disabledButton: { opacity: 0.6 },
 });
 
 export default VerifyVehiclesScreen;

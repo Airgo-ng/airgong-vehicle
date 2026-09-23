@@ -1,9 +1,11 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { useAuth, type VehicleBusiness } from "../../context/auth-context";
 
-type Business = "driving" | "car-hire" | "dispatch";
+type Business = VehicleBusiness;
 
 const options: {
   id: Business;
@@ -33,7 +35,8 @@ const options: {
 
 export function BusinessScreen() {
   const router = useRouter();
-  const [selected, setSelected] = useState<Business>("driving");
+  const { registration, updateRegistration } = useAuth();
+  const [selected, setSelected] = useState<Business>(registration.business);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -92,7 +95,8 @@ export function BusinessScreen() {
         <Pressable
           accessibilityRole="button"
           style={styles.continueButton}
-          onPress={() =>
+          onPress={() => {
+            updateRegistration({ business: selected });
             router.push(
               selected === "car-hire"
                 ? {
@@ -100,8 +104,8 @@ export function BusinessScreen() {
                     params: { role: "car-hire" },
                   }
                 : "/auth/verify-driving",
-            )
-          }
+            );
+          }}
         >
           <Text style={styles.continueText}>Continue</Text>
         </Pressable>

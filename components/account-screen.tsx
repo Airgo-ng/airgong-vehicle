@@ -1,5 +1,7 @@
 // @ts-nocheck
 import { Ionicons } from "../lib/icons";
+import { useRouter } from "expo-router";
+import { useAuth } from "../context/auth-context";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { colors, styles } from "./theme";
 import { useWallet } from "../context/wallet-context";
@@ -37,6 +39,8 @@ const groups = [
 ] as const;
 
 export function AccountScreen() {
+  const router = useRouter();
+  const { logout, user } = useAuth();
   const { balance } = useWallet();
   const accountGroups = groups.map((group) =>
     group.title === "Driving"
@@ -59,8 +63,8 @@ export function AccountScreen() {
       <View style={styles.driverCard}>
         <View style={styles.driverAvatar} />
         <View>
-          <Text style={styles.driverName}>Victor Okeibunor</Text>
-          <Text style={styles.driverPhone}>0803 123 4567</Text>
+          <Text style={styles.driverName}>{user?.name || "Airgo driver"}</Text>
+          <Text style={styles.driverPhone}>{user?.phone || user?.email}</Text>
           <Text style={styles.driverVerified}>
             <Ionicons
               name="checkmark-circle-outline"
@@ -98,7 +102,12 @@ export function AccountScreen() {
           </View>
         </View>
       ))}
-      <TouchableOpacity>
+      <TouchableOpacity
+        onPress={async () => {
+          await logout();
+          router.replace("/auth");
+        }}
+      >
         <Text style={styles.signOut}>Sign out</Text>
       </TouchableOpacity>
     </ScrollView>

@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { Ionicons } from "../../lib/icons";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
+import { useAuth } from "../../context/auth-context";
 
 const tabs = [
   ["index", "Home", "home-outline"],
@@ -10,6 +11,10 @@ const tabs = [
 ] as const;
 
 export default function TabsLayout() {
+  const { status, user } = useAuth();
+  if (status === "loading") return null;
+  if (status !== "authenticated" || user?.role !== "driver")
+    return <Redirect href="/auth" />;
   return (
     <Tabs
       screenOptions={{

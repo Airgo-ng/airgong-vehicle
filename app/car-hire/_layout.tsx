@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { Ionicons } from "../../lib/icons";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
+import { useAuth } from "../../context/auth-context";
 
 const hirerTabs = [
   ["index", "Dashboard", "grid-outline"],
@@ -10,6 +11,11 @@ const hirerTabs = [
 ] as const;
 
 export default function CarHireLayout() {
+  const { status, user } = useAuth();
+  if (status === "loading") return null;
+  if (status !== "authenticated" || user?.role !== "partner") {
+    return <Redirect href="/auth" />;
+  }
   return (
     <Tabs
       screenOptions={{

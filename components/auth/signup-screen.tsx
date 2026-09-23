@@ -2,21 +2,41 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { useAuth } from "../../context/auth-context";
 
 const steps = [0, 1, 2, 3, 4];
 
 export function SignupScreen() {
   const router = useRouter();
+  const { registration, updateRegistration } = useAuth();
+  const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
+
+  const submit = () => {
+    setError("");
+    const phone = registration.phone.replace(/[\s()-]/g, "");
+    if (registration.name.trim().length < 2)
+      return setError("Enter your full name.");
+    if (phone.length < 10 || phone.length > 15)
+      return setError("Enter a phone number with 10 to 15 digits.");
+    if (!registration.city.trim()) return setError("Enter your city.");
+    if (!registration.email.includes("@") || !registration.email.includes("."))
+      return setError("Enter a valid email address.");
+    if (registration.password.length < 8)
+      return setError("Password must contain at least 8 characters.");
+    if (registration.password !== registration.confirmation)
+      return setError("Passwords do not match.");
+    router.push("/auth/role");
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -48,18 +68,32 @@ export function SignupScreen() {
           details.
         </Text>
         <View style={styles.form}>
-          <Field label="FULL NAME" placeholder="As it appears on your ID" />
+          <Field
+            label="FULL NAME"
+            placeholder="As it appears on your ID"
+            value={registration.name}
+            onChangeText={(name) => updateRegistration({ name })}
+          />
           <Field
             label="PHONE NUMBER"
             placeholder="0803 123 4567"
             keyboardType="phone-pad"
+            value={registration.phone}
+            onChangeText={(phone) => updateRegistration({ phone })}
           />
-          <Field label="CITY" placeholder="Abuja" />
+          <Field
+            label="CITY"
+            placeholder="Abuja"
+            value={registration.city}
+            onChangeText={(city) => updateRegistration({ city })}
+          />
           <Field
             label="EMAIL"
             placeholder="you@email.com"
             keyboardType="email-address"
             active
+            value={registration.email}
+            onChangeText={(email) => updateRegistration({ email })}
           />
           <Field
             label="PASSWORD"
@@ -67,6 +101,8 @@ export function SignupScreen() {
             secureTextEntry={!showPassword}
             trailingIcon={showPassword ? "eye-outline" : "eye-off-outline"}
             onTrailingPress={() => setShowPassword((visible) => !visible)}
+            value={registration.password}
+            onChangeText={(password) => updateRegistration({ password })}
           />
           <Field
             label="CONFIRM PASSWORD"
@@ -74,12 +110,21 @@ export function SignupScreen() {
             secureTextEntry={!showConfirmation}
             trailingIcon={showConfirmation ? "eye-outline" : "eye-off-outline"}
             onTrailingPress={() => setShowConfirmation((visible) => !visible)}
+            value={registration.confirmation}
+            onChangeText={(confirmation) =>
+              updateRegistration({ confirmation })
+            }
           />
         </View>
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           style={styles.continueButton}
-          onPress={() => router.push("/auth/role")}
+          onPress={submit}
         >
           <Text style={styles.continueText}>Continue</Text>
         </Pressable>
@@ -96,6 +141,8 @@ function Field({
   trailingIcon,
   onTrailingPress,
   active,
+  value,
+  onChangeText,
 }: {
   label: string;
   placeholder: string;
@@ -104,6 +151,8 @@ function Field({
   trailingIcon?: string;
   onTrailingPress?: () => void;
   active?: boolean;
+  value: string;
+  onChangeText: (value: string) => void;
 }) {
   return (
     <View style={styles.field}>
@@ -117,6 +166,8 @@ function Field({
           secureTextEntry={secureTextEntry}
           style={styles.input}
           autoCapitalize={label === "EMAIL" ? "none" : "sentences"}
+          value={value}
+          onChangeText={onChangeText}
         />
         <Pressable
           accessibilityLabel={
@@ -185,4 +236,5 @@ const styles = StyleSheet.create({
     marginTop: 70,
   },
   continueText: { color: "#171717", fontSize: 20, fontWeight: "500" },
+  error: { color: "#b42318", fontSize: 14, marginTop: 18 },
 });
