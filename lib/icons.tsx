@@ -49,6 +49,7 @@ const iconMap: Record<string, ComponentType<LucideProps>> = {
   "grid-outline": Grid3X3,
   location: MapPin,
   "location-outline": MapPin,
+  "locate-outline": CircleDot,
   "navigate-outline": Navigation,
   "radio-button-on-outline": CircleDot,
   refresh: RefreshCw,

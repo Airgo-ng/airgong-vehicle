@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { Ionicons } from "../../lib/icons";
 import {
   getCarHireDashboard,
@@ -40,7 +47,7 @@ function CarCard({ car, onPress }: { car: HireCar; onPress: () => void }) {
           {statusLabel}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color="#8b8b85" />
+      <Ionicons name="chevron-forward" size={25} color="#8b8b85" />
     </TouchableOpacity>
   );
 }
@@ -48,6 +55,7 @@ function CarCard({ car, onPress }: { car: HireCar; onPress: () => void }) {
 export function CarHireScreen() {
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [isAddingCar, setIsAddingCar] = useState(false);
+  const [isMessagesOpen, setIsMessagesOpen] = useState(false);
   const [dashboard, setDashboard] = useState<CarHireDashboard | null>(null);
   useEffect(() => {
     getCarHireDashboard().then(setDashboard);
@@ -103,8 +111,12 @@ export function CarHireScreen() {
             </View>
           </View>
         </View>
-        <TouchableOpacity accessibilityLabel="Open messages">
-          <Ionicons name="chatbubble-outline" size={25} color="#70706a" />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Open messages"
+          onPress={() => setIsMessagesOpen(true)}
+        >
+          <Ionicons name="chatbubble-outline" size={30} color="#70706a" />
         </TouchableOpacity>
       </View>
       <View style={styles.hireBody}>
@@ -118,12 +130,12 @@ export function CarHireScreen() {
             style={styles.hireRequestCard}
             accessibilityRole="button"
           >
-            <Ionicons name="chatbubble-outline" size={20} color={colors.navy} />
+            <Ionicons name="chatbubble-outline" size={32} color={colors.navy} />
             <View style={styles.hireRequestCopy}>
               <Text style={styles.hireRequestTitle}>{request.title}</Text>
               <Text style={styles.hireRequestSubtitle}>{request.subtitle}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.navy} />
+            <Ionicons name="chevron-forward" size={28} color={colors.navy} />
           </TouchableOpacity>
         ))}
         <View style={styles.hireStats}>
@@ -162,6 +174,68 @@ export function CarHireScreen() {
           <Text style={styles.addCarText}>Add a car</Text>
         </TouchableOpacity>
       </View>
+      <Modal
+        visible={isMessagesOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsMessagesOpen(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.35)",
+            justifyContent: "flex-end",
+          }}
+        >
+          <Pressable
+            style={{ flex: 1 }}
+            onPress={() => setIsMessagesOpen(false)}
+            accessibilityLabel="Close messages"
+          />
+          <View
+            style={{
+              backgroundColor: "#fff",
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              padding: 24,
+              gap: 16,
+            }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <Text
+                style={{ color: colors.navy, fontSize: 22, fontWeight: "700" }}
+              >
+                Messages
+              </Text>
+              <TouchableOpacity
+                onPress={() => setIsMessagesOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close messages"
+              >
+                <Ionicons name="close" size={26} color="#70706a" />
+              </TouchableOpacity>
+            </View>
+            <View style={{ paddingVertical: 22, alignItems: "center", gap: 8 }}>
+              <Ionicons
+                name="chatbubble-ellipses-outline"
+                size={38}
+                color={colors.navy}
+              />
+              <Text
+                style={{ color: "#70706a", fontSize: 16, textAlign: "center" }}
+              >
+                Your messages will appear here.
+              </Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }

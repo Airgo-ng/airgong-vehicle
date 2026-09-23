@@ -17,7 +17,7 @@ function AccountRow({ icon, label, detail, onPress }: AccountRowProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Ionicons name={icon as never} size={24} color={colors.muted} />
+      <Ionicons name={icon as never} size={20} color={colors.muted} />
       <Text style={styles.partnerAccountLabel}>{label}</Text>
       {detail && <Text style={styles.partnerAccountDetail}>{detail}</Text>}
       <Ionicons name="chevron-forward" size={22} color={colors.muted} />
@@ -50,7 +50,7 @@ export function PartnerAccountScreen() {
           <View>
             <Text style={styles.partnerName}>Victor Okeibunor</Text>
             <Text style={styles.partnerEmail}>victor@email.com</Text>
-            <Text style={styles.partnerVerified}>◯ Verified partner</Text>
+            <Text style={styles.partnerVerified}>Verified partner</Text>
           </View>
         </View>
         <AccountGroup title="Your cars">

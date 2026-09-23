@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "../../lib/icons";
@@ -32,6 +33,17 @@ export function VerifyVehiclesScreen() {
   const router = useRouter();
   const { role } = useLocalSearchParams<{ role?: string }>();
   const [uploaded, setUploaded] = useState<string[]>([]);
+
+  const pickDocument = async (title: string) => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["image/*", "application/pdf"],
+    });
+    if (!result.canceled) {
+      setUploaded((current) =>
+        current.includes(title) ? current : [...current, title],
+      );
+    }
+  };
 
   const toggleUpload = (title: string) => {
     setUploaded((current) =>
@@ -89,7 +101,7 @@ export function VerifyVehiclesScreen() {
               <Pressable
                 key={document.title}
                 accessibilityRole="button"
-                onPress={() => toggleUpload(document.title)}
+                onPress={() => pickDocument(document.title)}
                 style={[
                   styles.documentCard,
                   isUploaded && styles.uploadedDocument,

@@ -33,12 +33,12 @@ export function HireRequestsScreen({
       <ScrollView contentContainerStyle={styles.hireRequestContent}>
         <View style={styles.requestsHeader}>
           <TouchableOpacity onPress={onBack} accessibilityLabel="Go back">
-            <Ionicons name="arrow-back" size={25} color={colors.ink} />
+            <Ionicons name="arrow-back" size={29} style={{marginLeft: 10}} color={colors.ink} />
           </TouchableOpacity>
           <Text style={styles.requestsTitle}>Hire requests</Text>
         </View>
         <View style={styles.walletSummary}>
-          <Ionicons name="wallet-outline" size={31} color={colors.green} />
+          <Ionicons name="wallet-outline" size={29} color={colors.green} />
           <View style={styles.walletSummaryCopy}>
             <Text style={styles.walletSummaryTitle}>Escrow ₦240,300</Text>
             <Text style={styles.walletSummarySub}>
@@ -118,7 +118,7 @@ export function HireRequestsScreen({
           <View style={styles.hireCommission}>
             <Ionicons
               name="shield-checkmark-outline"
-              size={28}
+              size={20}
               color={colors.navy}
             />
             <Text style={styles.hireCommissionText}>
@@ -160,9 +160,9 @@ export function HireRequestsScreen({
           )}
         </View>
       </ScrollView>
-      <View style={styles.hireBottomNav}>
+      {/* <View style={styles.hireBottomNav}>
         <Text style={styles.hireNavActive}>Requests</Text>
-      </View>
+      </View> */}
     </View>
   );
 }
@@ -178,7 +178,7 @@ function DetailRow({
 }) {
   return (
     <View style={styles.hireDetailRow}>
-      <Ionicons name={icon} size={27} color={colors.muted} />
+      <Ionicons name={icon} size={20} color={colors.muted} />
       <View>
         <Text style={styles.hireDetailLabel}>{label}</Text>
         <Text style={styles.hireDetailValue}>{value}</Text>

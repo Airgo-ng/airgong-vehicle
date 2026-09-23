@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import * as ImagePicker from "expo-image-picker";
+import { Image } from "react-native";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -46,8 +48,10 @@ export function AddCarScreen({
   onSaved: (car: HireCar) => void;
 }) {
   const [values, setValues] = useState(initialValues);
-  const [photoCount, setPhotoCount] = useState(2);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [coverPhoto, setCoverPhoto] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [pickerError, setPickerError] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const update = (key: keyof FormValues, value: string) =>
@@ -61,10 +65,42 @@ export function AddCarScreen({
       values.driverName.trim() &&
       values.driverPhone.trim() &&
       values.driverEmail.trim() &&
-      photoCount >= 5 &&
+      photos.length >= 5 &&
       confirmed,
-    [values, photoCount, confirmed],
+    [values, photos.length, confirmed],
   );
+  const pickPhotos = async () => {
+    setPickerError("");
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setPickerError("Allow photo access in Settings to add car photos.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsMultipleSelection: true,
+      selectionLimit: 5 - photos.length,
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      const selected = result.assets.map((asset) => asset.uri).filter(Boolean);
+      setPhotos((current) => {
+        const next = [...current, ...selected].slice(0, 5);
+        setCoverPhoto((currentCover) =>
+          currentCover && next.includes(currentCover)
+            ? currentCover
+            : (next[0] ?? null),
+        );
+        return next;
+      });
+    }
+  };
+
+  const chooseCover = (uri: string) => {
+    setCoverPhoto(uri);
+    setPhotos((current) => [uri, ...current.filter((photo) => photo !== uri)]);
+  };
+
   const save = async () => {
     if (!canSave) {
       setError(
@@ -78,7 +114,8 @@ export function AddCarScreen({
       type: values.category,
       seats: Number(values.seats),
       status: "available",
-      photoCount,
+      photoCount: photos.length,
+      coverPhoto,
     };
     await addCar(car);
     onSaved({ ...car, id: `car-${Date.now()}` });
@@ -131,25 +168,59 @@ export function AddCarScreen({
         </View>
         <View style={styles.hirePhotosHeader}>
           <Text style={styles.hireFormSectionTitle}>Photos</Text>
-          <Text style={styles.hirePhotoCount}>{photoCount} of 5 minimum</Text>
+          <Text style={styles.hirePhotoCount}>
+            {photos.length} of 5 minimum
+          </Text>
         </View>
-        <View style={styles.hirePhotoRow}>
-          {[0, 1].map((slot) => (
-            <View key={slot} style={styles.hirePhotoSlot}>
-              <Text>{slot === 0 ? "COVER" : ""}</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.hirePhotoRow}
+          style={styles.hirePhotoScroller}
+        >
+          {photos.map((uri) => (
+            <View key={uri} style={styles.hirePhotoSlot}>
+              <Image
+                source={{ uri }}
+                style={{ width: "100%", height: "100%", borderRadius: 12 }}
+              />
+              <TouchableOpacity
+                onPress={() => chooseCover(uri)}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  coverPhoto === uri
+                    ? "Selected cover photo"
+                    : "Use this as cover photo"
+                }
+                style={[
+                  styles.hireCoverBadge,
+                  coverPhoto === uri && styles.hireCoverBadgeSelected,
+                ]}
+              >
+                <Text style={styles.hireCoverBadgeText}>
+                  {coverPhoto === uri ? "COVER" : "Use as cover"}
+                </Text>
+              </TouchableOpacity>
             </View>
           ))}
-          <TouchableOpacity
-            style={styles.hireAddPhoto}
-            onPress={() => setPhotoCount((count) => Math.min(5, count + 1))}
-          >
-            <Ionicons name="camera-outline" size={20} color={colors.navy} />
-            <Text style={styles.hireAddPhotoText}>Add photo</Text>
-          </TouchableOpacity>
-        </View>
+          {photos.length < 5 && (
+            <TouchableOpacity
+              style={styles.hireAddPhoto}
+              onPress={pickPhotos}
+              accessibilityLabel="Add car photos"
+            >
+              <Ionicons name="camera-outline" size={20} color={colors.navy} />
+              <Text style={styles.hireAddPhotoText}>Add photo</Text>
+            </TouchableOpacity>
+          )}
+        </ScrollView>
         <Text style={styles.hireHelper}>
-          Drag to reorder. The first photo is the cover guests see first.
+          Tap Add photo to select up to 5 images. The first photo is the cover
+          guests see first.
         </Text>
+        {pickerError ? (
+          <Text style={styles.hireFormError}>{pickerError}</Text>
+        ) : null}
         <Text style={styles.hireFormSectionTitle}>Car information</Text>
         {field("NAME", "name", "e.g. Mercedes-Benz G-Class")}
         {field("SEATS", "seats", "e.g. 4", "numeric")}
@@ -197,7 +268,8 @@ export function AddCarScreen({
         </View>
         <View style={styles.hireCommission}>
           <Text>
-           Airgo takes 11% of whichever price the customer books. On ₦25,000 you receive ₦22,250.
+            Airgo takes 11% of whichever price the customer books. On ₦25,000
+            you receive ₦22,250.
           </Text>
         </View>
         <Text style={styles.hireFormSectionTitle}>Assign a driver</Text>

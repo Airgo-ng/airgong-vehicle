@@ -25,8 +25,33 @@ export function BidSentSheet({
           Boluwatife is reviewing your price. You will be notified if they
           accept or send you a counter price.
         </Text>
-        <TouchableOpacity style={styles.hireSend} onPress={onSeeOtherRequests}>
-          <Text style={styles.hireSendText}>See other requests</Text>
+        <TouchableOpacity
+          style={[
+            styles.hireSend,
+            {
+              minHeight: 56,
+              paddingHorizontal: 20,
+              justifyContent: "center",
+              alignItems: "center",
+            },
+          ]}
+          onPress={onSeeOtherRequests}
+          accessibilityRole="button"
+        >
+          <Text
+            style={[
+              styles.hireSendText,
+              {
+                color: "black",
+                lineHeight: 18,
+                fontSize: 18,
+                fontWeight: "500",
+                textAlign: "center",
+              },
+            ]}
+          >
+            See other requests
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.bidWithdraw} onPress={onWithdraw}>
           <Text style={styles.bidWithdrawText}>Withdraw my bid</Text>

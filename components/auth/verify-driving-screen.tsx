@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "../../lib/icons";
@@ -6,6 +7,13 @@ import { Ionicons } from "../../lib/icons";
 export function VerifyDrivingScreen() {
   const router = useRouter();
   const [licenceUploaded, setLicenceUploaded] = useState(false);
+
+  const pickLicence = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["image/*", "application/pdf"],
+    });
+    if (!result.canceled) setLicenceUploaded(true);
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -46,7 +54,7 @@ export function VerifyDrivingScreen() {
           </View>
           <Pressable
             accessibilityRole="button"
-            onPress={() => setLicenceUploaded(true)}
+            onPress={pickLicence}
             style={[
               styles.licenceCard,
               licenceUploaded && styles.uploadedLicence,
