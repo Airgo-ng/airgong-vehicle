@@ -48,7 +48,11 @@ export function CarDetailScreen({
       <View style={styles.hireSaveBar}>
         <TouchableOpacity
           style={styles.hireSaveButton}
-          onPress={() => saveCarDetails(car.id, car)}
+          onPress={async () => {
+            await saveCarDetails(car.id, car);
+            onBack();
+          }}
+          accessibilityRole="button"
         >
           <Text style={styles.hireSaveText}>Save changes</Text>
         </TouchableOpacity>
