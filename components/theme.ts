@@ -233,7 +233,7 @@ export const styles = StyleSheet.create({
     minHeight: 90,
     justifyContent: "space-between",
   },
-  hireStatValue: { color: colors.ink, fontSize: 25, fontWeight: "600" },
+  hireStatValue: { color: colors.ink, fontSize: 23, fontWeight: "600" },
   hireAvailableValue: { color: colors.green },
   hireTotalValue: { color: "#c78300" },
   hireStatLabel: { color: colors.muted, fontSize: 15 },
