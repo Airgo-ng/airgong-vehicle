@@ -85,6 +85,7 @@ export function AccountScreen() {
 
   const driver = profile?.driver;
   const vehicle = profile?.vehicle;
+  const registeredVehicle = profile?.registeredVehicle;
   const name = driver?.name || user?.name || "Airgo driver";
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const vehicleName = vehicle ? [vehicle.name, vehicle.type].filter(Boolean).join(" · ") : "No vehicle assigned";
@@ -116,8 +117,9 @@ export function AccountScreen() {
       </View>
 
       <Section title="Vehicle">
-        <AccountRow icon="car-outline" label={vehicleName} detail={vehicle?.vehicleNumber || ""} />
-        <AccountRow icon="camera-outline" label="Vehicle photos" detail={`${photoCount} uploaded`} last />
+        {registeredVehicle ? <AccountRow icon="car-outline" label={`Registered: ${[registeredVehicle.make, registeredVehicle.colour].filter(Boolean).join(" · ") || "Vehicle"}`} detail={registeredVehicle.plate} /> : null}
+        <AccountRow icon="key-outline" label={vehicleName} detail={vehicle?.vehicleNumber || ""} last={!vehicle} />
+        {vehicle ? <AccountRow icon="camera-outline" label="Assigned vehicle photos" detail={`${photoCount} uploaded`} last /> : null}
       </Section>
 
       <Section title="Driving">

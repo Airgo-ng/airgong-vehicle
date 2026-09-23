@@ -1,4 +1,6 @@
+import * as Location from "expo-location";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   ActivityIndicator,
   Animated,
@@ -28,7 +30,17 @@ function onlineDuration(minutes: number) {
   return `${(minutes / 60).toFixed(1)} hrs`;
 }
 
+async function currentCoordinates() {
+  const permission = await Location.requestForegroundPermissionsAsync();
+  if (permission.status !== Location.PermissionStatus.GRANTED) {
+    throw new Error("Precise location is required to show nearby ride requests.");
+  }
+  const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+  return { latitude: location.coords.latitude, longitude: location.coords.longitude };
+}
+
 export function HomeScreen() {
+  const router = useRouter();
   const { token, user } = useAuth();
   const [dashboard, setDashboard] = useState<DriverDashboard | null>(null);
   const [requests, setRequests] = useState<AvailableRideRequest[]>([]);
@@ -47,7 +59,8 @@ export function HomeScreen() {
       setDashboard(nextDashboard);
       if (nextDashboard.availability.isOnline) {
         try {
-          setRequests(await driverApi.availableRequests(token));
+          const coordinates = await currentCoordinates();
+          setRequests(await driverApi.availableRequests(token, coordinates));
         } catch (reason) {
           setRequests([]);
           setError(reason instanceof Error ? reason.message : "Could not load nearby requests.");
@@ -63,7 +76,11 @@ export function HomeScreen() {
     }
   }, [token]);
 
-  useEffect(() => { void loadHome(true); }, [loadHome]);
+  useFocusEffect(
+    useCallback(() => {
+      void loadHome(true);
+    }, [loadHome]),
+  );
 
   useEffect(() => {
     Animated.spring(switchProgress, {
@@ -80,12 +97,13 @@ export function HomeScreen() {
     setUpdatingAvailability(true);
     setError("");
     try {
-      const availability = await driverApi.setAvailability(token, next);
+      const coordinates = next ? await currentCoordinates() : undefined;
+      const availability = await driverApi.setAvailability(token, next, coordinates);
       setDashboard((current) => current ? {
         ...current,
         availability: { ...current.availability, ...availability },
       } : current);
-      setRequests(next ? await driverApi.availableRequests(token) : []);
+      setRequests(next ? await driverApi.availableRequests(token, coordinates) : []);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not update your availability.");
     } finally {
@@ -113,8 +131,10 @@ export function HomeScreen() {
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const vehicleDescription = dashboard.vehicle
     ? [dashboard.vehicle.name, dashboard.vehicle.type, dashboard.vehicle.vehicleNumber].filter(Boolean).join(" · ")
-    : "No vehicle assigned";
-  const activeTrip = dashboard.activeTrip as { itemName?: string; status?: string } | null;
+    : dashboard.registeredVehicle
+      ? [dashboard.registeredVehicle.make, dashboard.registeredVehicle.colour, dashboard.registeredVehicle.plate, "Registered at signup"].filter(Boolean).join(" · ")
+      : "No vehicle registered or assigned";
+  const activeTrip = dashboard.activeTrip;
 
   return (
     <View style={styles.page}>
@@ -151,7 +171,7 @@ export function HomeScreen() {
           </Animated.View>
 
           {!isOnline ? <View style={styles.offlineAlert}><Ionicons name="alert-circle-outline" size={20} color={colors.alert} /><Text style={styles.offlineAlertText}>You are offline. Turn on availability to receive ride requests.</Text></View> : null}
-          {activeTrip ? <View style={local.activeTrip}><Ionicons name="car-outline" size={22} color={colors.navy} /><View style={{ flex: 1 }}><Text style={local.activeTitle}>Active trip</Text><Text numberOfLines={1} style={local.activeText}>{activeTrip.itemName || "Current trip"} · {activeTrip.status}</Text></View></View> : null}
+          {activeTrip ? <Pressable onPress={() => router.push("/(tabs)/active-trip")} style={local.activeTrip}><Ionicons name="car-outline" size={22} color={colors.navy} /><View style={{ flex: 1 }}><Text style={local.activeTitle}>Open active trip map</Text><Text numberOfLines={1} style={local.activeText}>{activeTrip.itemName || "Current trip"} · {activeTrip.status}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.navy} /></Pressable> : null}
 
           <View style={styles.wallet}>
             <Ionicons name="wallet-outline" size={23} color={colors.white} />
@@ -167,7 +187,7 @@ export function HomeScreen() {
 
           <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Ride requests</Text><Text style={styles.seeAll}>{requests.length} nearby</Text></View>
           {!isOnline ? <EmptyRequests message="Go online to load nearby requests." /> : requests.length ? requests.slice(0, 3).map((request) => (
-            <LiveRideRequestCard currentUserId={dashboard.driver._id || user?.id || ""} key={request._id} onChanged={() => loadHome()} request={request} token={token || ""} />
+            <LiveRideRequestCard currentUserId={dashboard.driver._id || user?.id || ""} key={request._id} onAccepted={() => router.push("/(tabs)/active-trip")} onChanged={() => loadHome()} request={request} token={token || ""} />
           )) : <EmptyRequests message="No verified ride requests are nearby right now." />}
         </View>
       </ScrollView>

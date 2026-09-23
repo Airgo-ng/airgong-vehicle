@@ -12,6 +12,30 @@ export type DriverVehicle = {
 
 export type DriverRating = { average: number | null; count: number };
 
+export type RegisteredVehicle = { make: string; colour: string; plate: string };
+
+export type GeoPoint = {
+  type: "Point";
+  coordinates: [number, number];
+};
+
+export type DriverBooking = {
+  _id: string;
+  rideRequestId?: string;
+  itemName: string;
+  clientName?: string;
+  clientPhone?: string;
+  deliveryAddress?: string;
+  totalPrice: string;
+  netPayout?: number;
+  status: string;
+  driverArrivedAt?: string;
+  pickupCoords?: GeoPoint;
+  dropoffCoords?: GeoPoint;
+  createdAt: string;
+  updatedAt?: string;
+};
+
 export type DriverDashboard = {
   driver: {
     _id: string;
@@ -21,6 +45,7 @@ export type DriverDashboard = {
     profileImageUrl?: string;
   };
   vehicle: DriverVehicle | null;
+  registeredVehicle: RegisteredVehicle | null;
   rating: DriverRating;
   availability: {
     isOnline: boolean;
@@ -35,7 +60,7 @@ export type DriverDashboard = {
     totalEarnings: number;
   };
   wallet: { model: string; currency: "NGN"; balance: number };
-  activeTrip: Record<string, unknown> | null;
+  activeTrip: DriverBooking | null;
 };
 
 export type DriverOffer = {
@@ -73,6 +98,7 @@ export type DriverProfile = {
     driversLicenseUrl?: string;
   };
   vehicle: DriverVehicle | null;
+  registeredVehicle: RegisteredVehicle | null;
   rating: DriverRating;
 };
 
@@ -210,6 +236,40 @@ export const driverApi = {
     token,
     body: preferences,
   }),
+
+  activeTrip: (token: string) =>
+    apiRequest<{ trip: DriverBooking | null }>("driver/trips/active", { token }),
+
+  updateLocation: (token: string, latitude: number, longitude: number) =>
+    apiRequest<{ message: string; currentLocation: GeoPoint }>("driver/location", {
+      method: "PUT",
+      token,
+      body: { latitude, longitude },
+    }),
+
+  markArrived: (token: string, bookingId: string) =>
+    apiRequest<{ message: string; driverArrivedAt: string; booking: DriverBooking }>(
+      `bookings/${encodeURIComponent(bookingId)}/arrived`,
+      { method: "PUT", token },
+    ),
+
+  startTrip: (token: string, bookingId: string) =>
+    apiRequest<{ message: string; booking: DriverBooking }>(
+      `bookings/${encodeURIComponent(bookingId)}/start-trip`,
+      { method: "PUT", token },
+    ),
+
+  endTrip: (token: string, bookingId: string) =>
+    apiRequest<{ message: string; booking: DriverBooking }>(
+      `bookings/${encodeURIComponent(bookingId)}/end-trip`,
+      { method: "PUT", token },
+    ),
+
+  acceptRideRequest: (token: string, requestId: string) =>
+    apiRequest<{ message: string; booking: DriverBooking }>(
+      `ride-requests/${encodeURIComponent(requestId)}/accept`,
+      { method: "POST", token },
+    ),
 
   submitBid: (token: string, requestId: string, fare: number) =>
     apiRequest<{ message: string }>(

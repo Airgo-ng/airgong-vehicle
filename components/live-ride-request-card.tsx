@@ -29,11 +29,13 @@ function requestAge(createdAt: string) {
 
 export function LiveRideRequestCard({
   currentUserId,
+  onAccepted,
   onChanged,
   request,
   token,
 }: {
   currentUserId: string;
+  onAccepted?: (bookingId: string) => void;
   onChanged: () => Promise<void> | void;
   request: AvailableRideRequest;
   token: string;
@@ -50,13 +52,30 @@ export function LiveRideRequestCard({
     return [...new Set([rounded, rounded + 500, rounded + 1000])];
   }, [requestedFare]);
   const [fare, setFare] = useState(existingOffer?.fare || suggestions[0] || 0);
-  const [submitting, setSubmitting] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"accept" | "bid" | "withdraw" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const accept = async () => {
+    if (pendingAction || requestedFare <= 0) return;
+    setPendingAction("accept");
+    setError("");
+    setNotice("");
+    try {
+      const response = await driverApi.acceptRideRequest(token, request._id);
+      setNotice(response.message);
+      await onChanged();
+      onAccepted?.(response.booking._id);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not accept the ride.");
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
   const submit = async () => {
-    if (!fare || submitting) return;
-    setSubmitting(true);
+    if (!fare || pendingAction) return;
+    setPendingAction("bid");
     setError("");
     setNotice("");
     try {
@@ -66,13 +85,13 @@ export function LiveRideRequestCard({
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not send the bid.");
     } finally {
-      setSubmitting(false);
+      setPendingAction(null);
     }
   };
 
   const withdraw = async () => {
-    if (submitting) return;
-    setSubmitting(true);
+    if (pendingAction) return;
+    setPendingAction("withdraw");
     setError("");
     setNotice("");
     try {
@@ -84,7 +103,7 @@ export function LiveRideRequestCard({
         reason instanceof Error ? reason.message : "Could not withdraw the bid.",
       );
     } finally {
-      setSubmitting(false);
+      setPendingAction(null);
     }
   };
 
@@ -104,9 +123,18 @@ export function LiveRideRequestCard({
       <Route icon="location-outline" label="DROP OFF" value={request.toAddress} />
 
       {requestedFare > 0 ? (
-        <Text style={cardStyles.customerFare}>
-          Customer offer: {money(requestedFare)}
-        </Text>
+        <>
+          <Text style={cardStyles.customerFare}>Customer offer: {money(requestedFare)}</Text>
+          <Pressable
+            disabled={pendingAction !== null}
+            onPress={accept}
+            style={[cardStyles.accept, pendingAction !== null && cardStyles.disabled]}
+          >
+            {pendingAction === "accept" ? <ActivityIndicator color={colors.white} size="small" /> : <Ionicons name="checkmark-circle-outline" size={18} color={colors.white} />}
+            <Text style={cardStyles.acceptText}>{pendingAction === "accept" ? "Accepting…" : `Accept ${money(requestedFare)}`}</Text>
+          </Pressable>
+          <View style={cardStyles.orRow}><View style={cardStyles.orLine} /><Text style={cardStyles.orText}>{existingOffer ? "OR KEEP YOUR BID" : "OR MAKE A BID"}</Text><View style={cardStyles.orLine} /></View>
+        </>
       ) : null}
 
       {existingOffer ? (
@@ -114,8 +142,8 @@ export function LiveRideRequestCard({
           <Text style={cardStyles.existingBidText}>
             Your bid: {money(existingOffer.fare)}
           </Text>
-          <Pressable disabled={submitting} onPress={withdraw}>
-            <Text style={cardStyles.withdraw}>Withdraw</Text>
+          <Pressable disabled={pendingAction !== null} onPress={withdraw}>
+            <Text style={cardStyles.withdraw}>{pendingAction === "withdraw" ? "Withdrawing…" : "Withdraw"}</Text>
           </Pressable>
         </View>
       ) : (
@@ -155,18 +183,18 @@ export function LiveRideRequestCard({
             value={fare ? String(fare) : ""}
           />
           <Pressable
-            disabled={!fare || submitting}
+            disabled={!fare || pendingAction !== null}
             onPress={submit}
             style={[
               cardStyles.submit,
-              (!fare || submitting) && cardStyles.disabled,
+              (!fare || pendingAction !== null) && cardStyles.disabled,
             ]}
           >
-            {submitting ? (
+            {pendingAction === "bid" ? (
               <ActivityIndicator color={colors.ink} size="small" />
             ) : null}
             <Text style={cardStyles.submitText}>
-              {submitting ? "Sending…" : `Send ${money(fare)} bid`}
+              {pendingAction === "bid" ? "Sending…" : `Send ${money(fare)} bid`}
             </Text>
           </Pressable>
         </>
@@ -200,6 +228,11 @@ const cardStyles = StyleSheet.create({
   routeLabel: { color: colors.muted, fontSize: 10, letterSpacing: 0.8 },
   routeValue: { marginTop: 3, color: colors.ink, fontSize: 15, lineHeight: 20 },
   customerFare: { paddingTop: 12, borderTopWidth: 1, borderTopColor: "#ecece8", color: colors.ink, fontSize: 14, fontWeight: "600" },
+  accept: { minHeight: 48, marginTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 13, backgroundColor: colors.navy },
+  acceptText: { color: colors.white, fontSize: 15, fontWeight: "700" },
+  orRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 16 },
+  orLine: { flex: 1, height: 1, backgroundColor: "#e2e2de" },
+  orText: { color: colors.muted, fontSize: 10, fontWeight: "600", letterSpacing: 0.6 },
   suggestions: { flexDirection: "row", gap: 8, marginTop: 14 },
   suggestion: { flex: 1, alignItems: "center", paddingVertical: 10, borderWidth: 1, borderColor: "#deded9", borderRadius: 11 },
   suggestionSelected: { borderColor: colors.navy, backgroundColor: "#eeeeff" },
