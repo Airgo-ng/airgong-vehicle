@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "Airgo Driver",
+    "name": "Airgo Drive",
     "slug": "airgo-driver",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "airgo-driver",
     "android": {
-      "package": "ng.airgo.driver",
+      "package": "ng.airgo.drive",
       "adaptiveIcon": {
         "backgroundColor": "#F8FAF6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
