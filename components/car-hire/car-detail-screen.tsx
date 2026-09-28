@@ -35,7 +35,22 @@ export function CarDetailScreen({ carId, onBack }: { carId: string; onBack: () =
           <TouchableOpacity onPress={onBack} accessibilityLabel="Go back"><Ionicons name="arrow-back" size={28} color="#202020" /></TouchableOpacity>
           <Text style={styles.hireDetailHeaderTitle}>{car.name}</Text>
         </View>
-        {car.coverPhoto ? <Image source={{ uri: car.coverPhoto }} style={styles.hireVehicleImage} /> : <View style={styles.hireVehicleImage} />}
+        {car.photos.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              {car.photos.map((photo, index) => (
+                <Image
+                  key={photo}
+                  source={{ uri: photo }}
+                  style={[styles.hireVehicleImage, { width: 300 }]}
+                  accessibilityLabel={`${car.name} photo ${index + 1}`}
+                />
+              ))}
+            </View>
+          </ScrollView>
+        ) : (
+          <View style={styles.hireVehicleImage} />
+        )}
         <Text style={styles.hireDetailStatus}>{car.status.replaceAll("-", " ")}</Text>
         <CarInformation car={car} />
         <AssignedDriver car={car} />

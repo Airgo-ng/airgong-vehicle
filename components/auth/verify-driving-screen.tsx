@@ -1,10 +1,9 @@
-import * as DocumentPicker from "expo-document-picker";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
-import { documentDataUrl } from "../../lib/document-data-url";
+import { pickDocumentDataUrl } from "../../lib/document-data-url";
 import { Ionicons } from "../../lib/icons";
 
 const VALID_ID = "Valid ID";
@@ -19,21 +18,19 @@ export function VerifyDrivingScreen() {
   const canSubmit = idUploaded && licenceUploaded;
 
   const pickDocument = async (title: string) => {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["image/*", "application/pdf"],
-    });
-    if (result.canceled) return;
-
-    const asset = result.assets[0];
-    if (!asset) return;
     setError("");
     try {
-      const dataUrl = await documentDataUrl(asset);
+      const dataUrl = await pickDocumentDataUrl();
+      if (!dataUrl) return;
       updateRegistration({
         documents: { ...registration.documents, [title]: dataUrl },
       });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not read that document.");
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not read that document.",
+      );
     }
   };
 

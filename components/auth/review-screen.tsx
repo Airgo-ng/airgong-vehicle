@@ -1,10 +1,12 @@
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../../context/auth-context";
 import { Ionicons } from "../../lib/icons";
 
 export default function ReviewScreen() {
   const router = useRouter();
+  const { logout, user } = useAuth();
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.page}>
@@ -36,9 +38,14 @@ export default function ReviewScreen() {
           <Pressable
             accessibilityRole="button"
             style={styles.primary}
-            onPress={() => router.replace("/auth/login")}
+            onPress={async () => {
+              if (user) await logout();
+              router.replace("/auth/login");
+            }}
           >
-            <Text style={styles.primaryText}>Go to sign in</Text>
+            <Text style={styles.primaryText}>
+              {user ? "Sign out" : "Go to sign in"}
+            </Text>
           </Pressable>
         </View>
       </View>

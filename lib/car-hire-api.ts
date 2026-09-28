@@ -59,6 +59,7 @@ export type CarHireDashboard = {
   bookings: HireBooking[];
 };
 export type HireCarDetails = HireCar & {
+  photos: string[];
   features: string;
   plateNumber: string;
   location: string;
@@ -194,8 +195,12 @@ export async function getHireCarDetails(token: string, userId: string, carId: st
   const source = cars.find((car) => car._id === carId);
   if (!source) throw new Error("This car could not be found in your inventory.");
   const carBookings = bookings.filter((booking) => booking.itemId === carId);
+  const photos = [...new Set([source.image, ...(source.images || [])].filter(Boolean))]
+    .map((photo) => mediaUrl(photo))
+    .filter(Boolean) as string[];
   return {
     ...toCar(source, bookings),
+    photos,
     features: source.features || "",
     plateNumber: source.vehicleNumber || "",
     location: source.location || "",
