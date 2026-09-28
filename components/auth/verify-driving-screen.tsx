@@ -1,27 +1,36 @@
 import { useRouter } from "expo-router";
-import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "../../lib/icons";
 import { useAuth } from "../../context/auth-context";
+import { pickDocumentDataUrl } from "../../lib/document-data-url";
+import { Ionicons } from "../../lib/icons";
+
+const VALID_ID = "Valid ID";
+const DRIVERS_LICENCE = "Driver’s licence";
 
 export function VerifyDrivingScreen() {
   const router = useRouter();
   const { registration, updateRegistration } = useAuth();
-  const [licenceUploaded, setLicenceUploaded] = useState(false);
+  const [error, setError] = useState("");
+  const idUploaded = Boolean(registration.documents[VALID_ID]);
+  const licenceUploaded = Boolean(registration.documents[DRIVERS_LICENCE]);
+  const canSubmit = idUploaded && licenceUploaded;
 
-  const pickLicence = async () => {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["image/*", "application/pdf"],
-    });
-    if (!result.canceled) {
-      const uri = result.assets[0]?.uri;
-      if (!uri) return;
-      setLicenceUploaded(true);
+  const pickDocument = async (title: string) => {
+    setError("");
+    try {
+      const dataUrl = await pickDocumentDataUrl();
+      if (!dataUrl) return;
       updateRegistration({
-        documents: { ...registration.documents, "Driver’s licence": uri },
+        documents: { ...registration.documents, [title]: dataUrl },
       });
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not read that document.",
+      );
     }
   };
 
@@ -49,68 +58,70 @@ export function VerifyDrivingScreen() {
           Airgo checks every driver before you can take trips.
         </Text>
         <View style={styles.cards}>
-          <View style={styles.uploadedCard}>
-            <View style={styles.checkBox}>
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={20}
-                color="#15945e"
-              />
-            </View>
-            <View>
-              <Text style={styles.cardTitle}>Valid ID</Text>
-              <Text style={styles.uploadedText}>Uploaded</Text>
-            </View>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={pickLicence}
-            style={[
-              styles.licenceCard,
-              licenceUploaded && styles.uploadedLicence,
-            ]}
-          >
-            <View
-              style={[styles.documentBox, licenceUploaded && styles.checkBox]}
-            >
-              <Ionicons
-                name={
-                  licenceUploaded
-                    ? "checkmark-circle-outline"
-                    : "document-text-outline"
-                }
-                size={20}
-                color={licenceUploaded ? "#15945e" : "#73736f"}
-              />
-            </View>
-            <View style={styles.licenceCopy}>
-              <Text style={styles.cardTitle}>Driver’s licence</Text>
-              <Text
-                style={
-                  licenceUploaded ? styles.uploadedText : styles.cardSubtitle
-                }
-              >
-                {licenceUploaded
-                  ? "Selected for verification"
-                  : "Valid and not expired"}
-              </Text>
-            </View>
-            {!licenceUploaded && <Text style={styles.uploadText}>Upload</Text>}
-          </Pressable>
+          <DocumentCard
+            title={VALID_ID}
+            description="Government-issued photo ID"
+            icon="card-outline"
+            uploaded={idUploaded}
+            onPress={() => void pickDocument(VALID_ID)}
+          />
+          <DocumentCard
+            title={DRIVERS_LICENCE}
+            description="Valid and not expired"
+            icon="document-text-outline"
+            uploaded={licenceUploaded}
+            onPress={() => void pickDocument(DRIVERS_LICENCE)}
+          />
         </View>
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Pressable
           accessibilityRole="button"
-          disabled={!licenceUploaded}
-          style={[
-            styles.submitButton,
-            !licenceUploaded && styles.disabledButton,
-          ]}
+          disabled={!canSubmit}
+          style={[styles.submitButton, !canSubmit && styles.disabledButton]}
           onPress={() => router.push("/auth/vehicle")}
         >
           <Text style={styles.submitText}>Submit for review</Text>
         </Pressable>
       </View>
     </SafeAreaView>
+  );
+}
+
+function DocumentCard({
+  title,
+  description,
+  icon,
+  uploaded,
+  onPress,
+}: {
+  title: string;
+  description: string;
+  icon: string;
+  uploaded: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${uploaded ? "Replace" : "Upload"} ${title}`}
+      onPress={onPress}
+      style={[styles.documentCard, uploaded && styles.uploadedDocument]}
+    >
+      <View style={[styles.documentBox, uploaded && styles.checkBox]}>
+        <Ionicons
+          name={uploaded ? "checkmark-circle-outline" : icon}
+          size={20}
+          color={uploaded ? "#15945e" : "#73736f"}
+        />
+      </View>
+      <View style={styles.documentCopy}>
+        <Text style={styles.cardTitle}>{title}</Text>
+        <Text style={uploaded ? styles.uploadedText : styles.cardSubtitle}>
+          {uploaded ? "Selected for verification" : description}
+        </Text>
+      </View>
+      {!uploaded && <Text style={styles.uploadText}>Upload</Text>}
+    </Pressable>
   );
 }
 
@@ -140,16 +151,7 @@ const styles = StyleSheet.create({
   },
   subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 20 },
   cards: { gap: 20, marginTop: 48 },
-  uploadedCard: {
-    minHeight: 70,
-    borderWidth: 2,
-    borderColor: "#15945e",
-    borderRadius: 24,
-    padding: 10,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  licenceCard: {
+  documentCard: {
     minHeight: 70,
     borderWidth: 2,
     borderColor: "#deded9",
@@ -158,25 +160,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  uploadedLicence: { borderColor: "#15945e" },
+  uploadedDocument: { borderColor: "#15945e" },
   checkBox: {
-    width: 40,
-    height: 40,
-    marginRight: 10,
-    borderRadius: 10,
     backgroundColor: "#e8f6ef",
-    alignItems: "center",
-    justifyContent: "center",
   },
   documentBox: {
     width: 40,
     height: 40,
+    marginRight: 10,
     borderRadius: 10,
     backgroundColor: "#f7f8fa",
     alignItems: "center",
     justifyContent: "center",
   },
-  licenceCopy: { flex: 1 },
+  documentCopy: { flex: 1 },
   cardTitle: { color: "#202020", fontSize: 18, lineHeight: 25 },
   uploadedText: { color: "#15945e", fontSize: 15, marginTop: 6 },
   cardSubtitle: { color: "#72726e", fontSize: 16, marginTop: 6 },
@@ -189,6 +186,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: "auto",
   },
+  error: { color: "#b42318", fontSize: 13, marginTop: 16 },
   disabledButton: { opacity: 0.55 },
   submitText: { color: "#171717", fontSize: 20, fontWeight: "500" },
 });

@@ -64,8 +64,7 @@ export function SignupScreen() {
         </View>
         <Text style={styles.title}>Create your account</Text>
         <Text style={styles.subtitle}>
-          One form. Passengers pay you directly, so we do not need your bank
-          details.
+          Use your existing Airgo email and password if you already have an Airgo account. Otherwise, create a new password here.
         </Text>
         <View style={styles.form}>
           <Field

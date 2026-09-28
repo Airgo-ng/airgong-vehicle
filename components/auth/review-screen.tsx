@@ -1,10 +1,12 @@
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../../context/auth-context";
 import { Ionicons } from "../../lib/icons";
 
 export default function ReviewScreen() {
   const router = useRouter();
+  const { logout, user } = useAuth();
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.page}>
@@ -13,8 +15,7 @@ export default function ReviewScreen() {
         </View>
         <Text style={styles.title}>We are reviewing your details</Text>
         <Text style={styles.subtitle}>
-          Most partners are approved within 24 hours. You can set up your
-          listings now, and they go live the moment you are approved.
+          Your vehicle profile and documents have been submitted. Sign in later to check whether your access has been approved.
         </Text>
         <View style={styles.statusCard}>
           <Status color="#1d9160" label="Details received" />
@@ -30,20 +31,21 @@ export default function ReviewScreen() {
         <View style={styles.notice}>
           <Ionicons name="alert-outline" size={34} color="#c98900" />
           <Text style={styles.noticeText}>
-            Guests cannot see your listings yet. Nothing goes public until Airgo
-            approves your documents.
+            You cannot accept trips or publish vehicles until Airgo approves your documents.
           </Text>
         </View>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
             style={styles.primary}
-            onPress={() => router.replace("/auth/login")}
+            onPress={async () => {
+              if (user) await logout();
+              router.replace("/auth/login");
+            }}
           >
-            <Text style={styles.primaryText}>Go to sign in</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" style={styles.secondary}>
-            <Text style={styles.secondaryText}>Contact Airgo support</Text>
+            <Text style={styles.primaryText}>
+              {user ? "Sign out" : "Go to sign in"}
+            </Text>
           </Pressable>
         </View>
       </View>

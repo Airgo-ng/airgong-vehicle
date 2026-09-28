@@ -140,7 +140,6 @@ function normalizedUser(
   if (
     !user.id ||
     !isVehicleUser(user) ||
-    input.isApproved !== true ||
     input.isActive === false ||
     input.isDeleted === true
   ) {
@@ -189,7 +188,8 @@ async function deleteSession() {
 }
 
 export function dashboardFor(user: VehicleUser) {
-  return user.role === "partner" ? "/car-hire" : "/(tabs)";
+  if (user.role === "partner") return "/car-hire";
+  return user.isApproved ? "/(tabs)" : "/auth/review";
 }
 
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -278,7 +278,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
         businessName: isCarHire ? `${registration.name.trim()}'s car hire` : "",
         businessAddress: registration.city.trim(),
         city: registration.city.trim(),
-        driversLicenseUrl: "",
+        idDocumentDataUrl: registration.documents["Valid ID"] || "",
+        driversLicenseDataUrl: registration.documents["Driver’s licence"] || "",
+        vehicleRegistrationDataUrl: registration.documents["Vehicle registration"] || "",
+        roadworthinessDataUrl: registration.documents["Roadworthiness certificate"] || "",
+        insuranceDataUrl: registration.documents["Vehicle insurance"] || "",
         vehicle: registration.vehicle,
         app: "vehicle",
     };
@@ -294,14 +298,36 @@ export function AuthProvider({ children }: PropsWithChildren) {
         : undefined;
       if (!(error instanceof ApiError) || error.status !== 409 || payload?.code !== "ACCOUNT_EXISTS") throw error;
 
-      const authenticated = await apiRequest<LoginResponse>("auth/login", {
-        method: "POST",
-        body: {
-          email: registrationBody.email,
-          password: registration.password,
-          app: "vehicle",
-        },
-      });
+      let authenticated: LoginResponse;
+      try {
+        authenticated = await apiRequest<LoginResponse>("auth/login", {
+          method: "POST",
+          body: {
+            email: registrationBody.email,
+            password: registration.password,
+            app: "vehicle",
+          },
+        });
+      } catch (loginError) {
+        const loginPayload =
+          loginError instanceof ApiError &&
+          loginError.data &&
+          typeof loginError.data === "object"
+            ? (loginError.data as { code?: string; message?: string })
+            : undefined;
+        if (
+          loginError instanceof ApiError &&
+          (loginPayload?.code === "INVALID_CREDENTIALS" ||
+            loginError.message.toLowerCase().includes("invalid credentials"))
+        ) {
+          throw new ApiError(
+            409,
+            "An Airgo account already uses this email. Enter that account’s existing password, or reset it from the sign-in screen, then submit again.",
+            loginError.data,
+          );
+        }
+        throw loginError;
+      }
       if (!authenticated.token || !authenticated.enrollmentRequired) {
         throw new ApiError(409, "This account already has vehicle access. Sign in instead.", authenticated);
       }

@@ -1,14 +1,19 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "../../lib/icons";
 import { useAuth } from "../../context/auth-context";
+import { pickDocumentDataUrl } from "../../lib/document-data-url";
+import { Ionicons } from "../../lib/icons";
 
 type DocumentItem = { title: string; description: string; icon: string };
 
 const documents: DocumentItem[] = [
+  {
+    title: "Valid ID",
+    description: "Government-issued photo ID",
+    icon: "card-outline",
+  },
   {
     title: "Vehicle registration",
     description: "Proves the car is yours",
@@ -35,30 +40,30 @@ export function VerifyVehiclesScreen() {
   const router = useRouter();
   const { role } = useLocalSearchParams<{ role?: string }>();
   const { registration, submitRegistration, updateRegistration } = useAuth();
-  const [uploaded, setUploaded] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const pickDocument = async (title: string) => {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["image/*", "application/pdf"],
-    });
-    if (!result.canceled) {
-      const uri = result.assets[0]?.uri;
-      if (!uri) return;
-      setUploaded((current) =>
-        current.includes(title) ? current : [...current, title],
-      );
+    setError("");
+    try {
+      const dataUrl = await pickDocumentDataUrl();
+      if (!dataUrl) return;
       updateRegistration({
-        documents: { ...registration.documents, [title]: uri },
+        documents: { ...registration.documents, [title]: dataUrl },
       });
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Could not read that document.",
+      );
     }
   };
 
   const submit = async () => {
     setError("");
-    if (uploaded.length !== documents.length) {
-      setError("Upload all required vehicle and driver documents.");
+    if (!documents.every(({ title }) => Boolean(registration.documents[title]))) {
+      setError("Upload all required identity, vehicle, and driver documents.");
       return;
     }
     setLoading(true);
@@ -106,26 +111,14 @@ export function VerifyVehiclesScreen() {
           driver.
         </Text>
         <View style={styles.cards}>
-          <View style={styles.uploadedCard}>
-            <View style={styles.checkBox}>
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={34}
-                color="#15945e"
-              />
-            </View>
-            <View>
-              <Text style={styles.cardTitle}>Valid ID</Text>
-              <Text style={styles.uploadedText}>Uploaded</Text>
-            </View>
-          </View>
           {documents.map((document) => {
-            const isUploaded = uploaded.includes(document.title);
+            const isUploaded = Boolean(registration.documents[document.title]);
             return (
               <Pressable
                 key={document.title}
                 accessibilityRole="button"
-                onPress={() => pickDocument(document.title)}
+                accessibilityLabel={`${isUploaded ? "Replace" : "Upload"} ${document.title}`}
+                onPress={() => void pickDocument(document.title)}
                 style={[
                   styles.documentCard,
                   isUploaded && styles.uploadedDocument,
@@ -168,7 +161,7 @@ export function VerifyVehiclesScreen() {
           accessibilityRole="button"
           disabled={loading}
           style={[styles.submitButton, loading && styles.disabledButton]}
-          onPress={submit}
+          onPress={() => void submit()}
         >
           <Text style={styles.submitText}>
             {loading ? "Submitting…" : "Submit for review"}
@@ -205,15 +198,6 @@ const styles = StyleSheet.create({
   },
   subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 10 },
   cards: { gap: 15, marginTop: 20 },
-  uploadedCard: {
-    minHeight: 70,
-    borderWidth: 2,
-    borderColor: "#15945e",
-    borderRadius: 24,
-    padding: 10,
-    flexDirection: "row",
-    alignItems: "center",
-  },
   documentCard: {
     minHeight: 70,
     borderWidth: 2,
@@ -224,15 +208,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   uploadedDocument: { borderColor: "#15945e" },
-  checkBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 15,
-    backgroundColor: "#e8f6ef",
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 10,
-  },
+  checkBox: { backgroundColor: "#e8f6ef" },
   documentBox: {
     width: 40,
     height: 40,

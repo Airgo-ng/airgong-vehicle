@@ -15,6 +15,7 @@ export default function TabsLayout() {
   if (status === "loading") return null;
   if (status !== "authenticated" || user?.role !== "driver")
     return <Redirect href="/auth" />;
+  if (!user.isApproved) return <Redirect href="/auth/review" />;
   return (
     <Tabs
       screenOptions={{

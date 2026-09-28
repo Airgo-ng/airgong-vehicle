@@ -86,7 +86,7 @@ export function LoginScreen() {
         <View style={styles.form}>
           <Field
             label="EMAIL"
-            placeholder="victor@ogbhotel.com"
+            placeholder="you@example.com"
             keyboardType="email-address"
             active
             value={email}

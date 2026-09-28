@@ -31,12 +31,9 @@ export function AssignedDriver({ car }: { car: HireCarDetails }) {
       <View style={styles.hireDriverCard}>
         <View style={styles.hireDriverAvatar} />
         <View style={styles.hireDriverCopy}>
-          <Text style={styles.hireAssignedName}>{car.assignedDriver.name}</Text>
-          <Text style={styles.hireAssignedPhone}>
-            {car.assignedDriver.phone}
-          </Text>
+          <Text style={styles.hireAssignedName}>{car.assignedDriver?.name || "No driver assigned"}</Text>
+          <Text style={styles.hireAssignedPhone}>{car.assignedDriver?.phone || "Assign a driver when editing this vehicle"}</Text>
         </View>
-        <Text style={styles.hireChange}>Change</Text>
       </View>
     </>
   );
@@ -46,6 +43,7 @@ export function RecentHires({ car }: { car: HireCarDetails }) {
     <>
       <Text style={styles.hireDetailTitle}>Recent hires</Text>
       <View style={styles.hireRecentCard}>
+        {!car.recentHires.length ? <Text style={styles.hireRecentDates}>No hires for this car yet.</Text> : null}
         {car.recentHires.map((hire, index) => (
           <View
             key={hire.id}

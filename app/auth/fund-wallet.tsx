@@ -1,5 +1,5 @@
-import { FundWalletScreen } from "../../components/auth/live-screen";
+import { Redirect } from "expo-router";
 
 export default function FundWalletRoute() {
-  return <FundWalletScreen />;
+  return <Redirect href="/auth/login" />;
 }
