@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
+import { documentDataUrl } from "../../lib/document-data-url";
 import { Ionicons } from "../../lib/icons";
 
 type DocumentItem = { title: string; description: string; icon: string };
@@ -49,11 +50,17 @@ export function VerifyVehiclesScreen() {
     });
     if (result.canceled) return;
 
-    const uri = result.assets[0]?.uri;
-    if (!uri) return;
-    updateRegistration({
-      documents: { ...registration.documents, [title]: uri },
-    });
+    const asset = result.assets[0];
+    if (!asset) return;
+    setError("");
+    try {
+      const dataUrl = await documentDataUrl(asset);
+      updateRegistration({
+        documents: { ...registration.documents, [title]: dataUrl },
+      });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not read that document.");
+    }
   };
 
   const submit = async () => {

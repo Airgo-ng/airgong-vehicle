@@ -54,8 +54,7 @@ export function BusinessScreen() {
         <Progress />
         <Text style={styles.title}>What is your business?</Text>
         <Text style={styles.subtitle}>
-          Pick one. Each Airgo account runs a single business. If you also have
-          a hotel, register it separately.
+          Choose the vehicle service you want to set up. You can use the same Airgo account for other Airgo services.
         </Text>
         <View style={styles.options}>
           {options.map((option) => {

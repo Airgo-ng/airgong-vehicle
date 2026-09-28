@@ -278,7 +278,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
         businessName: isCarHire ? `${registration.name.trim()}'s car hire` : "",
         businessAddress: registration.city.trim(),
         city: registration.city.trim(),
-        driversLicenseUrl: "",
+        idDocumentDataUrl: registration.documents["Valid ID"] || "",
+        driversLicenseDataUrl: registration.documents["Driver’s licence"] || "",
+        vehicleRegistrationDataUrl: registration.documents["Vehicle registration"] || "",
+        roadworthinessDataUrl: registration.documents["Roadworthiness certificate"] || "",
+        insuranceDataUrl: registration.documents["Vehicle insurance"] || "",
         vehicle: registration.vehicle,
         app: "vehicle",
     };

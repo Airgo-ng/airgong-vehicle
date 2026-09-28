@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
-  Modal,
-  Pressable,
+  ActivityIndicator,
+  Image,
+  RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { Ionicons } from "../../lib/icons";
+import { useAuth } from "../../context/auth-context";
 import {
   getCarHireDashboard,
   getCarHireStats,
@@ -24,7 +27,9 @@ function CarCard({ car, onPress }: { car: HireCar; onPress: () => void }) {
       ? "On hire"
       : car.status === "available"
         ? "Available"
-        : `${car.photoCount} of 5 photos`;
+        : car.status === "pending-approval"
+          ? "Pending approval"
+          : `${car.photoCount} of 5 photos`;
   return (
     <TouchableOpacity
       style={styles.hireCarCard}
@@ -32,7 +37,7 @@ function CarCard({ car, onPress }: { car: HireCar; onPress: () => void }) {
       accessibilityLabel={`Open ${car.name}`}
       onPress={onPress}
     >
-      <View style={styles.hireCarImage} />
+      {car.coverPhoto ? <Image source={{ uri: car.coverPhoto }} style={styles.hireCarImage} /> : <View style={styles.hireCarImage} />}
       <View style={styles.hireCarCopy}>
         <Text style={styles.hireCarName}>{car.name}</Text>
         <Text style={styles.hireCarMeta}>
@@ -53,13 +58,26 @@ function CarCard({ car, onPress }: { car: HireCar; onPress: () => void }) {
 }
 
 export function CarHireScreen() {
+  const router = useRouter();
+  const { token, user } = useAuth();
   const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
   const [isAddingCar, setIsAddingCar] = useState(false);
-  const [isMessagesOpen, setIsMessagesOpen] = useState(false);
   const [dashboard, setDashboard] = useState<CarHireDashboard | null>(null);
-  useEffect(() => {
-    getCarHireDashboard().then(setDashboard);
-  }, []);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const load = useCallback(async (refresh = false) => {
+    if (!token || !user) return;
+    if (refresh) setRefreshing(true);
+    setError("");
+    try {
+      setDashboard(await getCarHireDashboard(token, user));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not load your car-hire dashboard.");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [token, user]);
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
   const stats = useMemo(
     () => (dashboard ? getCarHireStats(dashboard.cars) : null),
     [dashboard],
@@ -69,9 +87,7 @@ export function CarHireScreen() {
       <AddCarScreen
         onBack={() => setIsAddingCar(false)}
         onSaved={(car) => {
-          setDashboard((current) =>
-            current ? { ...current, cars: [...current.cars, car] } : current,
-          );
+          setDashboard((current) => current ? { ...current, cars: [car, ...current.cars] } : current);
           setIsAddingCar(false);
         }}
       />
@@ -86,7 +102,8 @@ export function CarHireScreen() {
   if (!dashboard || !stats)
     return (
       <View style={styles.hirePage}>
-        <View style={styles.hireLoadingHeader} />
+        <ActivityIndicator color={colors.navy} size="large" />
+        <Text style={{ color: colors.muted, textAlign: "center" }}>{error || "Loading your vehicles…"}</Text>
         <View style={styles.hireLoadingBlock} />
         <View style={styles.hireLoadingBlock} />
       </View>
@@ -95,6 +112,7 @@ export function CarHireScreen() {
     <ScrollView
       style={styles.hirePage}
       contentContainerStyle={styles.hireContent}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}
     >
       <View style={styles.hireHeader}>
         <View>
@@ -104,22 +122,16 @@ export function CarHireScreen() {
           <View style={styles.hireProfileRow}>
             <View style={styles.hireAvatar} />
             <View>
-              <Text style={styles.hireDriver}>{dashboard.driverName}</Text>
+              <Text style={styles.hireDriver}>{dashboard.partnerName}</Text>
               <Text style={styles.hireLocation}>
                 {dashboard.cars.length} cars · {dashboard.city}
               </Text>
             </View>
           </View>
         </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Open messages"
-          onPress={() => setIsMessagesOpen(true)}
-        >
-          <Ionicons name="chatbubble-outline" size={30} color="#70706a" />
-        </TouchableOpacity>
       </View>
       <View style={styles.hireBody}>
+        {error ? <Text style={{ color: "#b42318", marginBottom: 12 }}>{error}</Text> : null}
         <View style={styles.hireSectionHeader}>
           <Text style={styles.hireSectionTitle}>Hire requests</Text>
           <Text style={styles.hireBadge}>{dashboard.hireRequests.length}</Text>
@@ -129,6 +141,7 @@ export function CarHireScreen() {
             key={request.id}
             style={styles.hireRequestCard}
             accessibilityRole="button"
+            onPress={() => router.push("/car-hire/requests")}
           >
             <Ionicons name="chatbubble-outline" size={20} color={colors.navy} />
             <View style={styles.hireRequestCopy}>
@@ -174,68 +187,6 @@ export function CarHireScreen() {
           <Text style={styles.addCarText}>Add a car</Text>
         </TouchableOpacity>
       </View>
-      <Modal
-        visible={isMessagesOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setIsMessagesOpen(false)}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0,0,0,0.35)",
-            justifyContent: "flex-end",
-          }}
-        >
-          <Pressable
-            style={{ flex: 1 }}
-            onPress={() => setIsMessagesOpen(false)}
-            accessibilityLabel="Close messages"
-          />
-          <View
-            style={{
-              backgroundColor: "#fff",
-              borderTopLeftRadius: 24,
-              borderTopRightRadius: 24,
-              padding: 24,
-              gap: 16,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <Text
-                style={{ color: colors.navy, fontSize: 22, fontWeight: "700" }}
-              >
-                Messages
-              </Text>
-              <TouchableOpacity
-                onPress={() => setIsMessagesOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Close messages"
-              >
-                <Ionicons name="close" size={26} color="#70706a" />
-              </TouchableOpacity>
-            </View>
-            <View style={{ paddingVertical: 22, alignItems: "center", gap: 8 }}>
-              <Ionicons
-                name="chatbubble-ellipses-outline"
-                size={38}
-                color={colors.navy}
-              />
-              <Text
-                style={{ color: "#70706a", fontSize: 16, textAlign: "center" }}
-              >
-                Your messages will appear here.
-              </Text>
-            </View>
-          </View>
-        </View>
-      </Modal>
     </ScrollView>
   );
 }

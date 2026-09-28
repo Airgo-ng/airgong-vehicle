@@ -13,8 +13,7 @@ export default function ReviewScreen() {
         </View>
         <Text style={styles.title}>We are reviewing your details</Text>
         <Text style={styles.subtitle}>
-          Most partners are approved within 24 hours. You can set up your
-          listings now, and they go live the moment you are approved.
+          Your vehicle profile and documents have been submitted. Sign in later to check whether your access has been approved.
         </Text>
         <View style={styles.statusCard}>
           <Status color="#1d9160" label="Details received" />
@@ -30,8 +29,7 @@ export default function ReviewScreen() {
         <View style={styles.notice}>
           <Ionicons name="alert-outline" size={34} color="#c98900" />
           <Text style={styles.noticeText}>
-            Guests cannot see your listings yet. Nothing goes public until Airgo
-            approves your documents.
+            You cannot accept trips or publish vehicles until Airgo approves your documents.
           </Text>
         </View>
         <View style={styles.actions}>
@@ -41,9 +39,6 @@ export default function ReviewScreen() {
             onPress={() => router.replace("/auth/login")}
           >
             <Text style={styles.primaryText}>Go to sign in</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" style={styles.secondary}>
-            <Text style={styles.secondaryText}>Contact Airgo support</Text>
           </Pressable>
         </View>
       </View>

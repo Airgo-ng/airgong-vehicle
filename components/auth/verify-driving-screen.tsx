@@ -1,8 +1,10 @@
 import * as DocumentPicker from "expo-document-picker";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
+import { documentDataUrl } from "../../lib/document-data-url";
 import { Ionicons } from "../../lib/icons";
 
 const VALID_ID = "Valid ID";
@@ -11,6 +13,7 @@ const DRIVERS_LICENCE = "Driver’s licence";
 export function VerifyDrivingScreen() {
   const router = useRouter();
   const { registration, updateRegistration } = useAuth();
+  const [error, setError] = useState("");
   const idUploaded = Boolean(registration.documents[VALID_ID]);
   const licenceUploaded = Boolean(registration.documents[DRIVERS_LICENCE]);
   const canSubmit = idUploaded && licenceUploaded;
@@ -21,11 +24,17 @@ export function VerifyDrivingScreen() {
     });
     if (result.canceled) return;
 
-    const uri = result.assets[0]?.uri;
-    if (!uri) return;
-    updateRegistration({
-      documents: { ...registration.documents, [title]: uri },
-    });
+    const asset = result.assets[0];
+    if (!asset) return;
+    setError("");
+    try {
+      const dataUrl = await documentDataUrl(asset);
+      updateRegistration({
+        documents: { ...registration.documents, [title]: dataUrl },
+      });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not read that document.");
+    }
   };
 
   return (
@@ -67,6 +76,7 @@ export function VerifyDrivingScreen() {
             onPress={() => void pickDocument(DRIVERS_LICENCE)}
           />
         </View>
+        {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Pressable
           accessibilityRole="button"
           disabled={!canSubmit}
@@ -179,6 +189,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: "auto",
   },
+  error: { color: "#b42318", fontSize: 13, marginTop: 16 },
   disabledButton: { opacity: 0.55 },
   submitText: { color: "#171717", fontSize: 20, fontWeight: "500" },
 });

@@ -1,69 +1,180 @@
-export type HireRequest = { id: string; title: string; subtitle: string };
+import { apiRequest } from "./api-client";
+import { API_URL } from "./env";
+
+export type HireBooking = {
+  _id: string;
+  itemId: string;
+  itemName: string;
+  clientName?: string;
+  deliveryAddress?: string;
+  pickupAddress?: string;
+  destinationAddress?: string;
+  checkIn: string;
+  checkOut: string;
+  guests?: number;
+  totalPrice: string;
+  netPayout?: number;
+  commissionAmount?: number;
+  status: string;
+  offerStatus?: string;
+  counterPrice?: string;
+  travelScope?: string;
+  createdAt: string;
+  updatedAt?: string;
+};
+
+export type HireRequest = {
+  id: string;
+  carId: string;
+  title: string;
+  subtitle: string;
+  customer: string;
+  pickup: string;
+  destination: string;
+  checkIn: string;
+  checkOut: string;
+  guests: number;
+  estimatedPrice: number;
+  offerStatus?: string;
+};
+
 export type HireCar = {
   id: string;
   name: string;
   type: string;
   seats: number;
-  status: "on-hire" | "available" | "photos-needed";
-  photoCount?: number;
-  coverPhoto?: string | null;
+  status: "on-hire" | "available" | "photos-needed" | "pending-approval";
+  photoCount: number;
+  coverPhoto: string | null;
+  approved: boolean;
 };
-export type AssignedDriver = { name: string; phone: string };
-export type RecentHire = {
-  id: string;
-  customer: string;
-  dates: string;
-  amount: string;
-};
+
+export type AssignedDriver = { name: string; phone: string; email?: string };
+export type RecentHire = { id: string; customer: string; dates: string; amount: string; status: string };
 export type CarHireDashboard = {
-  driverName: string;
+  partnerName: string;
   city: string;
   hireRequests: HireRequest[];
   cars: HireCar[];
+  bookings: HireBooking[];
 };
 export type HireCarDetails = HireCar & {
   features: string;
   plateNumber: string;
   location: string;
-  assignedDriver: AssignedDriver;
+  retailPrice: number;
+  assignedDriver: AssignedDriver | null;
   recentHires: RecentHire[];
 };
 
-export async function getCarHireDashboard(): Promise<CarHireDashboard> {
+export type AddHireCarPayload = {
+  name: string;
+  type: string;
+  capacity: string;
+  features: string;
+  vehicleNumber: string;
+  location: string;
+  retailPrice: number;
+  image: string;
+  images: string[];
+  driverName: string;
+  driverPhone: string;
+  driverEmail: string;
+};
+
+type BackendCar = {
+  _id: string;
+  name: string;
+  type: string;
+  capacity?: string;
+  features?: string;
+  vehicleNumber?: string;
+  location?: string;
+  retailPrice?: number;
+  price?: number;
+  image?: string;
+  images?: string[];
+  available?: boolean;
+  isApproved?: boolean;
+  driverName?: string;
+  driverPhone?: string;
+  driverEmail?: string;
+};
+
+function numberValue(value: unknown) {
+  const parsed = Number(String(value ?? 0).replace(/[^0-9.-]/g, ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function mediaUrl(value?: string | null) {
+  if (!value) return null;
+  if (/^(https?:|data:|file:)/.test(value)) return value;
+  return new URL(value.replace(/^\/+/, ""), new URL("../", API_URL)).toString();
+}
+
+function isActiveHire(booking: HireBooking) {
+  return ["Accepted", "Paid", "Paid - Escrow Secured", "Confirmed", "Trip Started", "Trip Start Pending", "Trip End Pending"].includes(booking.status);
+}
+
+function isPendingRequest(booking: HireBooking) {
+  return booking.status === "Pending Escrow" || booking.offerStatus === "Pending Partner";
+}
+
+function toCar(car: BackendCar, bookings: HireBooking[]): HireCar {
+  const images = [car.image, ...(car.images || [])].filter(Boolean) as string[];
+  const active = bookings.some((booking) => booking.itemId === car._id && isActiveHire(booking));
+  const status: HireCar["status"] = active
+    ? "on-hire"
+    : !car.isApproved
+      ? "pending-approval"
+      : images.length < 5
+        ? "photos-needed"
+        : "available";
   return {
-    driverName: "Victor",
-    city: "Abuja",
-    hireRequests: [
-      {
-        id: "hire-1",
-        title: "1 new hire request",
-        subtitle: "Mercedes-Benz G-Class · Wuse 2 to Kaduna",
-      },
-    ],
-    cars: [
-      {
-        id: "car-1",
-        name: "Mercedes-Benz G-Class",
-        type: "SUV",
-        seats: 4,
-        status: "on-hire",
-      },
-      {
-        id: "car-2",
-        name: "Toyota Camry",
-        type: "Sedan",
-        seats: 4,
-        status: "available",
-      },
-      {
-        id: "car-3",
-        name: "Kia Rio",
-        type: "Sedan",
-        seats: 4,
-        status: "photos-needed",
-        photoCount: 2,
-      },
-    ],
+    id: car._id,
+    name: car.name,
+    type: car.type,
+    seats: numberValue(car.capacity),
+    status,
+    photoCount: new Set(images).size,
+    coverPhoto: mediaUrl(car.image || car.images?.[0]),
+    approved: car.isApproved === true,
+  };
+}
+
+function toRequest(booking: HireBooking): HireRequest {
+  const pickup = booking.pickupAddress || booking.deliveryAddress || "Pickup not provided";
+  const destination = booking.destinationAddress || "Destination not provided";
+  return {
+    id: booking._id,
+    carId: booking.itemId,
+    title: booking.itemName || "Car hire request",
+    subtitle: `${pickup} to ${destination}`,
+    customer: booking.clientName || "Airgo customer",
+    pickup,
+    destination,
+    checkIn: booking.checkIn,
+    checkOut: booking.checkOut,
+    guests: booking.guests || 1,
+    estimatedPrice: numberValue(booking.totalPrice),
+    offerStatus: booking.offerStatus,
+  };
+}
+
+export async function getCarHireDashboard(
+  token: string,
+  user: { id: string; name: string; partnerType?: string },
+): Promise<CarHireDashboard> {
+  const [cars, bookings] = await Promise.all([
+    apiRequest<BackendCar[]>("cars/mine", { token }),
+    apiRequest<HireBooking[]>(`bookings/partner/${encodeURIComponent(user.id)}`, { token }),
+  ]);
+  return {
+    partnerName: user.name,
+    city: cars.find((car) => car.location)?.location || "",
+    hireRequests: bookings.filter(isPendingRequest).map(toRequest),
+    cars: cars.map((car) => toCar(car, bookings)),
+    bookings,
   };
 }
 
@@ -74,47 +185,61 @@ export function getCarHireStats(cars: HireCar[]) {
     total: cars.length,
   };
 }
-export async function getHireCarDetails(
-  carId: string,
-): Promise<HireCarDetails> {
+
+export async function getHireCarDetails(token: string, userId: string, carId: string): Promise<HireCarDetails> {
+  const [cars, bookings] = await Promise.all([
+    apiRequest<BackendCar[]>("cars/mine", { token }),
+    apiRequest<HireBooking[]>(`bookings/partner/${encodeURIComponent(userId)}`, { token }),
+  ]);
+  const source = cars.find((car) => car._id === carId);
+  if (!source) throw new Error("This car could not be found in your inventory.");
+  const carBookings = bookings.filter((booking) => booking.itemId === carId);
   return {
-    id: carId,
-    name: "Mercedes-Benz G-Class",
-    type: "SUV",
-    seats: 4,
-    status: "available",
-    features: "AC, Bluetooth",
-    plateNumber: "EU 466 JKA",
-    location: "Wuse 2, Abuja",
-    assignedDriver: { name: "David Okonkwo", phone: "0803 918 4471" },
-    recentHires: [
-      {
-        id: "hire-1",
-        customer: "Boluwatife A.",
-        dates: "Sep 19 – 22",
-        amount: "₦270,000",
-      },
-      {
-        id: "hire-2",
-        customer: "Grace E.",
-        dates: "Aug 2 – 4",
-        amount: "₦62,160",
-      },
-    ],
+    ...toCar(source, bookings),
+    features: source.features || "",
+    plateNumber: source.vehicleNumber || "",
+    location: source.location || "",
+    retailPrice: numberValue(source.retailPrice || source.price),
+    assignedDriver: source.driverName
+      ? { name: source.driverName, phone: source.driverPhone || "", email: source.driverEmail }
+      : null,
+    recentHires: carBookings.slice(0, 5).map((booking) => ({
+      id: booking._id,
+      customer: booking.clientName || "Airgo customer",
+      dates: `${formatDate(booking.checkIn)} – ${formatDate(booking.checkOut)}`,
+      amount: money(numberValue(booking.netPayout || booking.totalPrice)),
+      status: booking.status,
+    })),
   };
 }
-export async function acceptHireRequest(_requestId: string) {
-  return { ok: true };
+
+export function uploadCarPhoto(token: string, dataUrl: string) {
+  return apiRequest<{ url: string }>("cars/uploads", { method: "POST", token, body: { dataUrl }, timeoutMs: 30_000 });
 }
-export async function addCar(_car: Omit<HireCar, "id">) {
-  return { ok: true };
+
+export async function addCar(token: string, car: AddHireCarPayload) {
+  const saved = await apiRequest<BackendCar>("cars", { method: "POST", token, body: car, timeoutMs: 30_000 });
+  return toCar(saved, []);
 }
-export async function updateCar(_carId: string, _changes: Partial<HireCar>) {
-  return { ok: true };
+
+export function updateCar(token: string, carId: string, changes: Partial<AddHireCarPayload>) {
+  return apiRequest<{ message: string; car: BackendCar }>(`cars/${encodeURIComponent(carId)}`, { method: "PUT", token, body: changes });
 }
-export async function saveCarDetails(
-  _carId: string,
-  _changes: Partial<HireCarDetails>,
-) {
-  return { ok: true };
+
+export function respondToHireRequest(token: string, requestId: string, action: "accept" | "decline" | "counter", amount?: number) {
+  const body = action === "decline"
+    ? { offerStatus: "Rejected" }
+    : action === "counter"
+      ? { offerStatus: "Pending Client", counterPrice: String(amount || 0), totalPrice: String(amount || 0) }
+      : { offerStatus: "Accepted", totalPrice: String(amount || 0) };
+  return apiRequest<{ message: string; booking: HireBooking }>(`bookings/${encodeURIComponent(requestId)}`, { method: "PUT", token, body });
+}
+
+export function money(value: number) {
+  return `₦${Math.round(value || 0).toLocaleString("en-NG")}`;
+}
+
+export function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }

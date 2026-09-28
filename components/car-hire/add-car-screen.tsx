@@ -11,7 +11,8 @@ import {
   View,
 } from "react-native";
 import { Ionicons } from "../../lib/icons";
-import { addCar, type HireCar } from "../../lib/car-hire-api";
+import { useAuth } from "../../context/auth-context";
+import { addCar, uploadCarPhoto, type HireCar } from "../../lib/car-hire-api";
 import { colors, styles } from "../theme";
 
 type FormValues = {
@@ -21,7 +22,7 @@ type FormValues = {
   features: string;
   plateNumber: string;
   location: string;
-  chargeType: "Per day" | "Per trip";
+  price: string;
   driverName: string;
   driverPhone: string;
   driverEmail: string;
@@ -33,12 +34,13 @@ const initialValues: FormValues = {
   features: "",
   plateNumber: "",
   location: "",
-  chargeType: "Per day",
+  price: "",
   driverName: "",
   driverPhone: "",
   driverEmail: "",
 };
 const categories = ["Economy", "Family", "SUV", "Luxury", "Bus"];
+type SelectedPhoto = { uri: string; dataUrl: string };
 
 export function AddCarScreen({
   onBack,
@@ -47,8 +49,9 @@ export function AddCarScreen({
   onBack: () => void;
   onSaved: (car: HireCar) => void;
 }) {
+  const { token } = useAuth();
   const [values, setValues] = useState(initialValues);
-  const [photos, setPhotos] = useState<string[]>([]);
+  const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [coverPhoto, setCoverPhoto] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [pickerError, setPickerError] = useState("");
@@ -62,6 +65,7 @@ export function AddCarScreen({
       values.seats.trim() &&
       values.plateNumber.trim() &&
       values.location.trim() &&
+      Number(values.price) > 0 &&
       values.driverName.trim() &&
       values.driverPhone.trim() &&
       values.driverEmail.trim() &&
@@ -80,16 +84,25 @@ export function AddCarScreen({
       mediaTypes: ["images"],
       allowsMultipleSelection: true,
       selectionLimit: 5 - photos.length,
-      quality: 0.85,
+      quality: 0.75,
+      base64: true,
     });
     if (!result.canceled) {
-      const selected = result.assets.map((asset) => asset.uri).filter(Boolean);
+      const selected = result.assets.flatMap((asset) => {
+        if (!asset.uri || !asset.base64) return [];
+        const mimeType = asset.mimeType || "image/jpeg";
+        return [{ uri: asset.uri, dataUrl: `data:${mimeType};base64,${asset.base64}` }];
+      });
+      if (!selected.length) {
+        setPickerError("The selected images could not be prepared for upload.");
+        return;
+      }
       setPhotos((current) => {
         const next = [...current, ...selected].slice(0, 5);
         setCoverPhoto((currentCover) =>
-          currentCover && next.includes(currentCover)
+          currentCover && next.some((photo) => photo.uri === currentCover)
             ? currentCover
-            : (next[0] ?? null),
+            : (next[0]?.uri ?? null),
         );
         return next;
       });
@@ -98,7 +111,10 @@ export function AddCarScreen({
 
   const chooseCover = (uri: string) => {
     setCoverPhoto(uri);
-    setPhotos((current) => [uri, ...current.filter((photo) => photo !== uri)]);
+    setPhotos((current) => {
+      const selected = current.find((photo) => photo.uri === uri);
+      return selected ? [selected, ...current.filter((photo) => photo.uri !== uri)] : current;
+    });
   };
 
   const save = async () => {
@@ -108,18 +124,38 @@ export function AddCarScreen({
       );
       return;
     }
+    if (!token) return setError("Sign in again to save this car.");
     setSaving(true);
-    const car: Omit<HireCar, "id"> = {
-      name: values.name.trim(),
-      type: values.category,
-      seats: Number(values.seats),
-      status: "available",
-      photoCount: photos.length,
-      coverPhoto,
-    };
-    await addCar(car);
-    onSaved({ ...car, id: `car-${Date.now()}` });
-    setSaving(false);
+    setError("");
+    try {
+      const ordered = coverPhoto
+        ? [...photos].sort((a, b) => Number(b.uri === coverPhoto) - Number(a.uri === coverPhoto))
+        : photos;
+      const uploaded = [];
+      for (const photo of ordered) {
+        const response = await uploadCarPhoto(token, photo.dataUrl);
+        uploaded.push(response.url);
+      }
+      const saved = await addCar(token, {
+        name: values.name.trim(),
+        type: values.category,
+        capacity: values.seats.trim(),
+        features: values.features.trim(),
+        vehicleNumber: values.plateNumber.trim(),
+        location: values.location.trim(),
+        retailPrice: Number(values.price),
+        image: uploaded[0],
+        images: uploaded,
+        driverName: values.driverName.trim(),
+        driverPhone: values.driverPhone.trim(),
+        driverEmail: values.driverEmail.trim().toLowerCase(),
+      });
+      onSaved(saved);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not save this car.");
+    } finally {
+      setSaving(false);
+    }
   };
   const field = (
     label: string,
@@ -178,27 +214,27 @@ export function AddCarScreen({
           contentContainerStyle={styles.hirePhotoRow}
           style={styles.hirePhotoScroller}
         >
-          {photos.map((uri) => (
-            <View key={uri} style={styles.hirePhotoSlot}>
+          {photos.map((photo) => (
+            <View key={photo.uri} style={styles.hirePhotoSlot}>
               <Image
-                source={{ uri }}
+                source={{ uri: photo.uri }}
                 style={{ width: "100%", height: "100%", borderRadius: 12 }}
               />
               <TouchableOpacity
-                onPress={() => chooseCover(uri)}
+                onPress={() => chooseCover(photo.uri)}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  coverPhoto === uri
+                  coverPhoto === photo.uri
                     ? "Selected cover photo"
                     : "Use this as cover photo"
                 }
                 style={[
                   styles.hireCoverBadge,
-                  coverPhoto === uri && styles.hireCoverBadgeSelected,
+                  coverPhoto === photo.uri && styles.hireCoverBadgeSelected,
                 ]}
               >
                 <Text style={styles.hireCoverBadgeText}>
-                  {coverPhoto === uri ? "COVER" : "Use as cover"}
+                  {coverPhoto === photo.uri ? "COVER" : "Use as cover"}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -227,6 +263,7 @@ export function AddCarScreen({
         {field("FEATURES", "features", "e.g. AC, WiFi, Bluetooth")}
         {field("PLATE NUMBER", "plateNumber", "e.g. ABJ-888-GW")}
         {field("LOCATION", "location", "e.g. Maitama, Abuja")}
+        {field("DAILY PRICE", "price", "e.g. 25000", "numeric")}
         <Text style={styles.hireFieldLabel}>CATEGORY</Text>
         <View style={styles.hireChoiceRow}>
           {categories.map((category) => (
@@ -249,23 +286,7 @@ export function AddCarScreen({
             </TouchableOpacity>
           ))}
         </View>
-        <Text style={styles.hireFieldLabel}>CHARGED</Text>
-        <View style={styles.hireChoiceRow}>
-          {(["Per day", "Per trip"] as const).map((choice) => (
-            <TouchableOpacity
-              key={choice}
-              onPress={() =>
-                setValues((current) => ({ ...current, chargeType: choice }))
-              }
-              style={[
-                styles.hireChargeChoice,
-                values.chargeType === choice && styles.hireChoiceSelected,
-              ]}
-            >
-              <Text style={styles.hireChoiceSelectedText}>{choice}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <Text style={styles.hireHelper}>This is the daily rate shown to customers.</Text>
         <View style={styles.hireCommission}>
           <Text>
             Airgo takes 11% of whichever price the customer books. On ₦25,000
