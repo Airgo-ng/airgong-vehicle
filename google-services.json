@@ -7,9 +7,85 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:1007824370725:android:b337464e9cbcf7134993cc",
+        "android_client_info": {
+          "package_name": "com.somaconcepts.airgohotelpartner"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-PoKPUyovjzQYfxT0Gefx22mTxUqFlhs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1007824370725:android:c643828053a8606c4993cc",
+        "android_client_info": {
+          "package_name": "ng.airgo.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-PoKPUyovjzQYfxT0Gefx22mTxUqFlhs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1007824370725:android:e3f78620797a607c4993cc",
+        "android_client_info": {
+          "package_name": "ng.airgo.drive"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-PoKPUyovjzQYfxT0Gefx22mTxUqFlhs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:1007824370725:android:3359c4d61d30ce5f4993cc",
         "android_client_info": {
           "package_name": "ng.airgo.driver"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC-PoKPUyovjzQYfxT0Gefx22mTxUqFlhs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1007824370725:android:c040c174cc12cd764993cc",
+        "android_client_info": {
+          "package_name": "ng.airgo.stay"
         }
       },
       "oauth_client": [],

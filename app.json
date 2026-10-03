@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "airgo-driver",
     "android": {
-      "package": "ng.airgo.driver",
+      "package": "ng.airgo.drive",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F8FAF6",
