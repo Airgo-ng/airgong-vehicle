@@ -7,7 +7,8 @@
     "icon": "./assets/images/icon.png",
     "scheme": "airgo-driver",
     "android": {
-      "package": "ng.airgo.drive",
+      "package": "ng.airgo.driver",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#F8FAF6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -24,6 +25,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
       "expo-secure-store",
       [
         "expo-location",

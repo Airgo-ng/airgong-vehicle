@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Platform } from "react-native";
 import { ApiError, apiRequest } from "../lib/api-client";
+import { unregisterVehiclePushToken } from "../lib/notifications";
 
 const SESSION_KEY = "airgo-vehicle-auth-session";
 
@@ -200,11 +201,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     useState<RegistrationDraft>(emptyRegistration);
 
   const clearSession = useCallback(async () => {
+    await unregisterVehiclePushToken(token);
     await deleteSession();
     setToken(null);
     setUser(null);
     setStatus("unauthenticated");
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     let active = true;

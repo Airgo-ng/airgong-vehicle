@@ -1,0 +1,62 @@
+import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
+import { type PropsWithChildren, useEffect, useRef } from "react";
+import { useAuth } from "../context/auth-context";
+import { registerVehiclePushToken } from "../lib/notifications";
+
+type NotificationData = Record<string, unknown>;
+
+function stringValue(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+function openNotification(data: NotificationData, role?: string) {
+  const type = stringValue(data.type);
+  if (role === "partner" || stringValue(data.click_action) === "/partner") {
+    router.push("/car-hire/requests");
+    return;
+  }
+  if (["client_counter", "client_rejected"].includes(type)) {
+    router.push("/(tabs)");
+    return;
+  }
+  if ([
+    "client_accepted",
+    "driver_selected",
+    "driver_accepted",
+    "payment_secured",
+    "booking_cancelled",
+    "trip_started",
+    "trip_completed",
+    "chat_message",
+  ].includes(type)) {
+    router.push("/(tabs)/active-trip");
+    return;
+  }
+  router.push("/(tabs)");
+}
+
+export function NotificationProvider({ children }: PropsWithChildren) {
+  const { status, token, user } = useAuth();
+  const handledResponse = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (status !== "authenticated" || !token) return;
+    void registerVehiclePushToken(token);
+  }, [status, token]);
+
+  useEffect(() => {
+    const respond = (response: Notifications.NotificationResponse | null) => {
+      if (!response || status !== "authenticated") return;
+      const id = response.notification.request.identifier;
+      if (handledResponse.current === id) return;
+      handledResponse.current = id;
+      openNotification(response.notification.request.content.data ?? {}, user?.role);
+    };
+    const listener = Notifications.addNotificationResponseReceivedListener(respond);
+    void Notifications.getLastNotificationResponseAsync().then(respond).catch(() => undefined);
+    return () => listener.remove();
+  }, [status, user?.role]);
+
+  return children;
+}
