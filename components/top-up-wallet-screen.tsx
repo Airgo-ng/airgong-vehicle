@@ -53,7 +53,7 @@ export function TopUpWalletScreen({
   const reference = useRef(resumeReference || "");
   const pollStartedAt = useRef(Date.now());
   const balanceAfter = walletBalance + amount;
-  const minimumTopUp = 100;
+  const [minimumTopUp, setMinimumTopUp] = useState(1000);
 
   useEffect(() => {
     if (!token) return;
@@ -61,6 +61,7 @@ export function TopUpWalletScreen({
       if (!wallet.driverWallet) return;
       setWalletBalance(wallet.driverWallet.balance);
       setMinimumOnlineBalance(wallet.driverWallet.minimumOnlineBalance);
+      if (wallet.driverWallet.minimumTopUp) setMinimumTopUp(wallet.driverWallet.minimumTopUp);
     }).catch(() => undefined);
   }, [token]);
 
@@ -176,11 +177,9 @@ export function TopUpWalletScreen({
           style={styles.amountInput}
           accessibilityLabel="Top up amount"
         />
-        {walletBalance < minimumOnlineBalance ? (
-          <Text style={[styles.paymentSubtitle, { marginTop: 6 }]}>
-            Keep at least ₦{minimumOnlineBalance.toLocaleString()} in your wallet to stay online.
-          </Text>
-        ) : null}
+        <Text style={[styles.paymentSubtitle, { marginTop: 6 }]}>
+          Minimum top-up is ₦{minimumTopUp.toLocaleString()}.
+        </Text>
         <View style={styles.amountChoices}>
           {amounts.map((value) => (
             <TouchableOpacity

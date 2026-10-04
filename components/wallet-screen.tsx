@@ -68,8 +68,9 @@ export function WalletScreen() {
 
   const balance = wallet?.balance || 0;
   const minimum = wallet?.minimumOnlineBalance || 300;
+  const minimumTopUp = wallet?.minimumTopUp || 1000;
   const ratePercent = Math.round((wallet?.commissionRate ?? 0.11) * 100);
-  const isInactive = balance < minimum;
+  const isInactive = balance <= minimum;
   const firstName = name.split(/\s+/)[0] || "Driver";
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const transactions = wallet?.transactions || [];
@@ -115,10 +116,10 @@ export function WalletScreen() {
             <View style={styles.walletWarning}>
               <View style={styles.warningTitleRow}>
                 <Ionicons name="alert-circle-outline" size={15} color={colors.alert} />
-                <Text style={styles.warningTitle}>Add {money(minimum - balance)} to start working again</Text>
+                <Text style={styles.warningTitle}>Top up at least {money(minimumTopUp)} to start working again</Text>
               </View>
               <Text style={styles.warningCopy}>
-                You need at least {money(minimum)} in your wallet to see and accept ride requests.
+                Your wallet balance is too low to see and accept ride requests.
               </Text>
             </View>
           ) : null}
@@ -137,7 +138,7 @@ export function WalletScreen() {
                 {[
                   `Airgo takes ${ratePercent}% from your wallet each time you accept a job`,
                   "Passengers pay you directly at the end of the trip",
-                  `Keep at least ${money(minimum)} to stay active`,
+                  `Minimum top-up is ${money(minimumTopUp)}`,
                   "Cancelled jobs are refunded to your wallet",
                 ].map((item) => (
                   <View style={styles.bulletRow} key={item}>

@@ -28,7 +28,7 @@ export function TopUpSuccessScreen({
   minimumOnlineBalance?: number;
   onDone: () => void;
 }) {
-  const ready = balance >= minimumOnlineBalance;
+  const ready = balance > minimumOnlineBalance;
   return (
     <View style={styles.resultScreen}>
       <View style={styles.resultContent}>
@@ -41,7 +41,7 @@ export function TopUpSuccessScreen({
           {balance.toLocaleString()}
           {ready
             ? ". You are online and ride requests are now visible."
-            : `. Add ₦${(minimumOnlineBalance - balance).toLocaleString()} more to go online.`}
+            : ". Top up again to go online."}
         </Text>
         <View style={styles.resultBalance}>
           <Ionicons name="wallet-outline" size={34} color={colors.white} />

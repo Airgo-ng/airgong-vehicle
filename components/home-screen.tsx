@@ -63,7 +63,7 @@ export function HomeScreen() {
       let nextDashboard = await driverApi.dashboard(token);
       const prepaid = nextDashboard.driverWallet;
       if (!nextDashboard.availability.isOnline && !switchedOffByDriver && prepaid
-        && prepaid.balance >= prepaid.minimumOnlineBalance) {
+        && prepaid.balance > prepaid.minimumOnlineBalance) {
         try {
           const availability = await driverApi.setAvailability(token, true, await currentCoordinates());
           nextDashboard = { ...nextDashboard, availability: { ...nextDashboard.availability, ...availability } };
@@ -110,7 +110,7 @@ export function HomeScreen() {
     if (!token || !dashboard || updatingAvailability) return;
     const next = !dashboard.availability.isOnline;
     const prepaid = dashboard.driverWallet;
-    if (next && prepaid && prepaid.balance < prepaid.minimumOnlineBalance) {
+    if (next && prepaid && prepaid.balance <= prepaid.minimumOnlineBalance) {
       router.push("/wallet-top-up");
       return;
     }
@@ -149,7 +149,7 @@ export function HomeScreen() {
 
   const isOnline = dashboard.availability.isOnline;
   const prepaid = dashboard.driverWallet;
-  const lowBalance = Boolean(prepaid && prepaid.balance < prepaid.minimumOnlineBalance);
+  const lowBalance = Boolean(prepaid && prepaid.balance <= prepaid.minimumOnlineBalance);
   const displayName = dashboard.driver.name || user?.name || "Driver";
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const vehicleDescription = dashboard.vehicle
@@ -198,7 +198,7 @@ export function HomeScreen() {
               <Ionicons name="alert-circle-outline" size={20} color={colors.alert} />
               <Text style={styles.offlineAlertText}>
                 {lowBalance && prepaid
-                  ? `Top up your wallet to at least ${money(prepaid.minimumOnlineBalance)} and you will go online automatically.`
+                  ? `Your wallet balance is too low. Top up at least ${money(prepaid.minimumTopUp || 1000)} and you will go online automatically.`
                   : "You are offline. Turn on availability to receive ride requests."}
               </Text>
             </Pressable>
