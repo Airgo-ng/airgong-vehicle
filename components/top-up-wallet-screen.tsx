@@ -1,14 +1,18 @@
-// @ts-nocheck
 import { Ionicons } from "../lib/icons";
-import { useState } from "react";
-import { Modal, Text, TextInput, TouchableOpacity, View } from "react-native";
+import * as Linking from "expo-linking";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, AppState, Modal, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { colors, styles } from "./theme";
 import {
   PaymentProcessingScreen,
   TopUpFailureSheet,
   TopUpSuccessScreen,
 } from "./top-up-result-screen";
-import { useWallet } from "../context/wallet-context";
+import { useAuth } from "../context/auth-context";
+import { driverApi, type TopUpMethod } from "../lib/driver-api";
+
+const POLL_INTERVAL_MS = 4000;
+const POLL_LIMIT_MS = 10 * 60 * 1000;
 
 const amounts = [2000, 5000, 10000];
 const methods = [
@@ -17,42 +21,132 @@ const methods = [
     title: "Bank transfer",
     subtitle: "Paystack secured",
   },
-  { icon: "card-outline", title: "Debit card", subtitle: "Visa ending 4417" },
+  { icon: "card-outline", title: "Debit card", subtitle: "Visa, Mastercard or Verve" },
   { icon: "grid-outline", title: "USSD", subtitle: "Any Nigerian bank" },
 ] as const;
 
+/**
+ * Tops up the driver's prepaid wallet through Paystack. The checkout opens in the browser; when the
+ * driver comes back (or Paystack redirects to airgo-driver://wallet-top-up?reference=…) we ask the
+ * server, which verifies with Paystack and credits the wallet exactly once.
+ */
 export function TopUpWalletScreen({
   onBack,
-  onBalanceChange,
+  onDone,
+  resumeReference,
 }: {
   onBack: () => void;
-  onBalanceChange?: (amount: number) => void;
+  onDone?: () => void;
+  resumeReference?: string;
 }) {
+  const { token } = useAuth();
   const [amount, setAmount] = useState(5000);
   const [selectedMethod, setSelectedMethod] = useState(0);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [paymentState, setPaymentState] = useState<
-    "idle" | "processing" | "success" | "failure"
-  >("idle");
-  const { balance: walletBalance } = useWallet();
+    "idle" | "starting" | "waiting" | "success" | "failure"
+  >(resumeReference ? "waiting" : "idle");
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [minimumOnlineBalance, setMinimumOnlineBalance] = useState(300);
+  const [creditedAmount, setCreditedAmount] = useState(0);
+  const [error, setError] = useState("");
+  const reference = useRef(resumeReference || "");
+  const pollStartedAt = useRef(Date.now());
   const balanceAfter = walletBalance + amount;
+  const minimumTopUp = 100;
 
-  if (paymentState === "processing") return <PaymentProcessingScreen />;
+  useEffect(() => {
+    if (!token) return;
+    driverApi.wallet(token).then((wallet) => {
+      if (!wallet.driverWallet) return;
+      setWalletBalance(wallet.driverWallet.balance);
+      setMinimumOnlineBalance(wallet.driverWallet.minimumOnlineBalance);
+    }).catch(() => undefined);
+  }, [token]);
+
+  const checkPayment = useCallback(async () => {
+    if (!token || !reference.current) return;
+    try {
+      const status = await driverApi.topUpStatus(token, reference.current);
+      if (status.status === "success") {
+        setCreditedAmount(status.amount);
+        setWalletBalance(status.balance);
+        setMinimumOnlineBalance(status.minimumOnlineBalance);
+        setPaymentState("success");
+      } else if (status.status === "failed") {
+        setPaymentState("failure");
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not check your payment.");
+    }
+  }, [token]);
+
+  // While waiting, check now, every few seconds, and whenever the driver returns to the app.
+  useEffect(() => {
+    if (paymentState !== "waiting") return;
+    pollStartedAt.current = Date.now();
+    void checkPayment();
+    const timer = setInterval(() => {
+      if (Date.now() - pollStartedAt.current > POLL_LIMIT_MS) clearInterval(timer);
+      else void checkPayment();
+    }, POLL_INTERVAL_MS);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void checkPayment();
+    });
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [paymentState, checkPayment]);
+
+  const startPayment = async () => {
+    if (!token) return;
+    setShowConfirmation(false);
+    setError("");
+    setPaymentState("starting");
+    try {
+      const method = methods[selectedMethod].title as TopUpMethod;
+      const started = await driverApi.startTopUp(token, amount, method, Linking.createURL("wallet-top-up"));
+      reference.current = started.reference;
+      setPaymentState("waiting");
+      await Linking.openURL(started.authorizationUrl);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not start the payment.");
+      setPaymentState("idle");
+    }
+  };
+
+  if (paymentState === "starting") return <PaymentProcessingScreen />;
+  if (paymentState === "waiting")
+    return (
+      <View style={styles.processingScreen}>
+        <ActivityIndicator color={colors.navy} size="large" />
+        <Text style={styles.processingTitle}>Waiting for your payment</Text>
+        <Text style={styles.processingCopy}>
+          Finish paying on the Paystack page, then come back here. Your wallet updates automatically.
+        </Text>
+        {error ? <Text style={[styles.processingCopy, { color: "#b42318" }]}>{error}</Text> : null}
+        <TouchableOpacity style={[styles.addButton, { marginTop: 24, alignSelf: "stretch" }]} onPress={() => void checkPayment()}>
+          <Text style={styles.addButtonText}>I have paid, check now</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.otherMethodButton} onPress={onBack}>
+          <Text style={styles.otherMethodText}>Close</Text>
+        </TouchableOpacity>
+      </View>
+    );
   if (paymentState === "success")
     return (
       <TopUpSuccessScreen
-        amount={amount}
-        balance={walletBalance + amount}
-        onDone={() => {
-          onBalanceChange?.(amount);
-          onBack();
-        }}
+        amount={creditedAmount || amount}
+        balance={walletBalance}
+        minimumOnlineBalance={minimumOnlineBalance}
+        onDone={onDone || onBack}
       />
     );
   if (paymentState === "failure")
     return (
       <TopUpFailureSheet
-        onRetry={() => setPaymentState("processing")}
+        onRetry={() => void startPayment()}
         onOtherMethod={() => setPaymentState("idle")}
       />
     );
@@ -82,6 +176,11 @@ export function TopUpWalletScreen({
           style={styles.amountInput}
           accessibilityLabel="Top up amount"
         />
+        {walletBalance < minimumOnlineBalance ? (
+          <Text style={[styles.paymentSubtitle, { marginTop: 6 }]}>
+            Keep at least ₦{minimumOnlineBalance.toLocaleString()} in your wallet to stay online.
+          </Text>
+        ) : null}
         <View style={styles.amountChoices}>
           {amounts.map((value) => (
             <TouchableOpacity
@@ -136,9 +235,11 @@ export function TopUpWalletScreen({
         </View>
       </View>
       <View style={styles.topUpFooter}>
+        {error ? <Text style={[styles.paymentSubtitle, { color: "#b42318", marginBottom: 10 }]}>{error}</Text> : null}
         <TouchableOpacity
-          style={styles.addButton}
+          style={[styles.addButton, amount < minimumTopUp && { opacity: 0.5 }]}
           accessibilityRole="button"
+          disabled={amount < minimumTopUp}
           onPress={() => setShowConfirmation(true)}
         >
           <Text style={styles.addButtonText}>
@@ -188,17 +289,7 @@ export function TopUpWalletScreen({
             </View>
             <TouchableOpacity
               style={styles.addButton}
-              onPress={() => {
-                setShowConfirmation(false);
-                setPaymentState("processing");
-                setTimeout(
-                  () =>
-                    setPaymentState(
-                      selectedMethod === 0 ? "success" : "failure",
-                    ),
-                  1600,
-                );
-              }}
+              onPress={() => void startPayment()}
             >
               <Text style={styles.addButtonText}>
                 Pay ₦{amount.toLocaleString()}

@@ -1,45 +1,42 @@
-// @ts-nocheck
 import { Ionicons } from "../lib/icons";
 import { Text, TouchableOpacity, View } from "react-native";
+import type { DriverBooking } from "../lib/driver-api";
 import { colors, styles } from "./theme";
 
-export function TripCompleteScreen({ onBack }: { onBack?: () => void }) {
+const COMMISSION_RATE = 0.11;
+
+function money(value: number) {
+  return `₦${Math.round(Number(value) || 0).toLocaleString()}`;
+}
+
+/** Figma D6 "Trip earned": the passenger paid the driver directly; Airgo's share came from the wallet. */
+export function TripCompleteScreen({ onBack, trip }: { onBack?: () => void; trip?: DriverBooking & { commissionAmount?: number } }) {
+  const fare = Math.round(Number(String(trip?.totalPrice ?? "").replace(/[^0-9.]/g, "")) || 0);
+  const commission = Number(trip?.commissionAmount) > 0 ? Math.round(Number(trip?.commissionAmount)) : Math.round(fare * COMMISSION_RATE);
+  const net = Math.max(0, fare - commission);
+  const passenger = trip?.clientName?.split(/\s+/)[0] || "The passenger";
   return (
     <View style={styles.completeScreen}>
       <View style={styles.completeContent}>
         <View style={styles.completeIcon}>
           <Ionicons name="checkmark" size={20} color={colors.green} />
         </View>
-        <Text style={styles.completeAmount}>₦2,670 earned</Text>
+        <Text style={styles.completeAmount}>{money(net)} earned</Text>
         <Text style={styles.completeSubtitle}>
-          Paid out 1 hour after the trip ends.
+          {passenger} pays you {money(fare)} directly, in cash or by transfer.
         </Text>
         <View style={styles.fareBreakdown}>
           <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel}>Agreed fare</Text>
-            <Text style={styles.breakdownValue}>₦3,000</Text>
+            <Text style={styles.breakdownLabel}>Received from {passenger}</Text>
+            <Text style={styles.breakdownValue}>{money(fare)}</Text>
           </View>
           <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel}>Airgo service charge 11%</Text>
-            <Text style={styles.breakdownValue}>− ₦330</Text>
+            <Text style={styles.breakdownLabel}>Taken from your wallet ({Math.round(COMMISSION_RATE * 100)}%)</Text>
+            <Text style={styles.breakdownValue}>− {money(commission)}</Text>
           </View>
           <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownTotal}>You receive</Text>
-            <Text style={styles.breakdownEarned}>₦2,670</Text>
-          </View>
-        </View>
-        <View style={styles.ratingCard}>
-          <Text style={styles.ratingPrompt}>How was Sarah as a passenger?</Text>
-          <View style={styles.stars}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Ionicons
-                key={star}
-                name="star"
-                size={15}
-                color={colors.yellow}
-                fill={'goldenrod'}
-              />
-            ))}
+            <Text style={styles.breakdownTotal}>Net for this trip</Text>
+            <Text style={styles.breakdownEarned}>{money(net)}</Text>
           </View>
         </View>
       </View>

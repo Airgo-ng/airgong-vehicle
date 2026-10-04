@@ -30,6 +30,11 @@ function onlineDuration(minutes: number) {
   return `${(minutes / 60).toFixed(1)} hrs`;
 }
 
+// Set when the driver switches themselves off, so we don't switch them straight back on
+// (until the app is restarted). Otherwise drivers go online automatically once their wallet
+// has the minimum balance.
+let switchedOffByDriver = false;
+
 async function currentCoordinates() {
   const permission = await Location.requestForegroundPermissionsAsync();
   if (permission.status !== Location.PermissionStatus.GRANTED) {
@@ -55,7 +60,17 @@ export function HomeScreen() {
     if (showLoader) setLoading(true);
     setError("");
     try {
-      const nextDashboard = await driverApi.dashboard(token);
+      let nextDashboard = await driverApi.dashboard(token);
+      const prepaid = nextDashboard.driverWallet;
+      if (!nextDashboard.availability.isOnline && !switchedOffByDriver && prepaid
+        && prepaid.balance >= prepaid.minimumOnlineBalance) {
+        try {
+          const availability = await driverApi.setAvailability(token, true, await currentCoordinates());
+          nextDashboard = { ...nextDashboard, availability: { ...nextDashboard.availability, ...availability } };
+        } catch (reason) {
+          setError(reason instanceof Error ? reason.message : "Could not put you online.");
+        }
+      }
       setDashboard(nextDashboard);
       if (nextDashboard.availability.isOnline) {
         try {
@@ -94,6 +109,12 @@ export function HomeScreen() {
   const toggleOnline = async () => {
     if (!token || !dashboard || updatingAvailability) return;
     const next = !dashboard.availability.isOnline;
+    const prepaid = dashboard.driverWallet;
+    if (next && prepaid && prepaid.balance < prepaid.minimumOnlineBalance) {
+      router.push("/wallet-top-up");
+      return;
+    }
+    switchedOffByDriver = !next;
     setUpdatingAvailability(true);
     setError("");
     try {
@@ -127,6 +148,8 @@ export function HomeScreen() {
   }
 
   const isOnline = dashboard.availability.isOnline;
+  const prepaid = dashboard.driverWallet;
+  const lowBalance = Boolean(prepaid && prepaid.balance < prepaid.minimumOnlineBalance);
   const displayName = dashboard.driver.name || user?.name || "Driver";
   const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const vehicleDescription = dashboard.vehicle
@@ -161,7 +184,7 @@ export function HomeScreen() {
             <View style={[styles.onlineDot, !isOnline && styles.offlineDot]} />
             <View style={styles.availabilityCopy}>
               <Text style={styles.onlineTitle}>{isOnline ? "You are online" : "You are offline"}</Text>
-              <Text style={styles.onlineSubtitle}>{isOnline ? `${requests.length} nearby request${requests.length === 1 ? "" : "s"}` : "You will not receive ride requests"}</Text>
+              <Text style={styles.onlineSubtitle}>{isOnline ? (requests.length ? "Ride requests appear below" : "Waiting for a ride request") : "You will not receive ride requests"}</Text>
             </View>
             {updatingAvailability ? <ActivityIndicator color={colors.navy} /> : (
               <Pressable onPress={toggleOnline} accessibilityRole="switch" accessibilityState={{ checked: isOnline }} style={[styles.switchTrack, !isOnline && styles.offlineSwitch]}>
@@ -170,13 +193,22 @@ export function HomeScreen() {
             )}
           </Animated.View>
 
-          {!isOnline ? <View style={styles.offlineAlert}><Ionicons name="alert-circle-outline" size={20} color={colors.alert} /><Text style={styles.offlineAlertText}>You are offline. Turn on availability to receive ride requests.</Text></View> : null}
+          {!isOnline ? (
+            <Pressable disabled={!lowBalance} onPress={() => router.push("/wallet-top-up")} style={styles.offlineAlert}>
+              <Ionicons name="alert-circle-outline" size={20} color={colors.alert} />
+              <Text style={styles.offlineAlertText}>
+                {lowBalance && prepaid
+                  ? `Top up your wallet to at least ${money(prepaid.minimumOnlineBalance)} and you will go online automatically.`
+                  : "You are offline. Turn on availability to receive ride requests."}
+              </Text>
+            </Pressable>
+          ) : null}
           {activeTrip ? <Pressable onPress={() => router.push("/(tabs)/active-trip")} style={local.activeTrip}><Ionicons name="car-outline" size={22} color={colors.navy} /><View style={{ flex: 1 }}><Text style={local.activeTitle}>Open active trip map</Text><Text numberOfLines={1} style={local.activeText}>{activeTrip.itemName || "Current trip"} · {activeTrip.status}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.navy} /></Pressable> : null}
 
           <View style={styles.wallet}>
             <Ionicons name="wallet-outline" size={23} color={colors.white} />
-            <View style={{ marginLeft: 22 }}><Text style={styles.walletLabel}>Pending earnings</Text><Text style={styles.walletValue}>{money(dashboard.wallet.balance)}</Text></View>
-            <Text style={local.currency}>{dashboard.wallet.currency}</Text>
+            <View style={{ marginLeft: 22 }}><Text style={styles.walletLabel}>Wallet balance</Text><Text style={styles.walletValue}>{money(prepaid?.balance || 0)}</Text></View>
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push("/wallet-top-up")} style={{ marginLeft: "auto" }}><Text style={styles.topUp}>Top up</Text></Pressable>
           </View>
 
           <View style={styles.stats}>
@@ -185,18 +217,24 @@ export function HomeScreen() {
             ))}
           </View>
 
-          <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Ride requests</Text><Text style={styles.seeAll}>{requests.length} nearby</Text></View>
+          <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Ride requests</Text></View>
           {!isOnline ? <EmptyRequests message="Go online to load nearby requests." /> : requests.length ? requests.slice(0, 3).map((request) => (
             <LiveRideRequestCard currentUserId={dashboard.driver._id || user?.id || ""} key={request._id} onAccepted={() => router.push("/(tabs)/active-trip")} onChanged={() => loadHome()} request={request} token={token || ""} />
-          )) : <EmptyRequests message="No verified ride requests are nearby right now." />}
+          )) : <EmptyRequests title="No ride requests right now" message="You will be notified the moment one comes in nearby." />}
         </View>
       </ScrollView>
     </View>
   );
 }
 
-function EmptyRequests({ message }: { message: string }) {
-  return <View style={local.empty}><Ionicons name="navigate-outline" size={28} color={colors.muted} /><Text style={local.emptyText}>{message}</Text></View>;
+function EmptyRequests({ message, title }: { message: string; title?: string }) {
+  return (
+    <View style={local.empty}>
+      <Ionicons name="navigate-outline" size={22} color={colors.muted} />
+      {title ? <Text style={local.emptyTitle}>{title}</Text> : null}
+      <Text style={local.emptyText}>{message}</Text>
+    </View>
+  );
 }
 
 const local = StyleSheet.create({
@@ -218,5 +256,6 @@ const local = StyleSheet.create({
   activeText: { marginTop: 3, color: colors.muted, fontSize: 13 },
   currency: { marginLeft: "auto", color: "#d9d7ff", fontSize: 12, fontWeight: "600" },
   empty: { marginTop: 14, alignItems: "center", padding: 28, borderRadius: 18, backgroundColor: "#fff" },
+  emptyTitle: { marginTop: 14, color: colors.ink, fontSize: 16, textAlign: "center" },
   emptyText: { marginTop: 10, color: colors.muted, textAlign: "center", lineHeight: 20 },
 });

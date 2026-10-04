@@ -60,7 +60,37 @@ export type DriverDashboard = {
     totalEarnings: number;
   };
   wallet: { model: string; currency: "NGN"; balance: number };
+  /** Prepaid wallet the driver tops up; at least minimumOnlineBalance keeps them online. */
+  driverWallet?: PrepaidWallet;
   activeTrip: DriverBooking | null;
+};
+
+export type PrepaidWallet = {
+  currency: "NGN";
+  balance: number;
+  minimumOnlineBalance: number;
+  commissionRate?: number;
+  minimumTopUp?: number;
+  transactions?: PrepaidWalletTransaction[];
+};
+
+export type PrepaidWalletTransaction = {
+  _id: string;
+  type: "topup" | "debit" | "refund" | "adjustment";
+  amount: number;
+  status: "pending" | "success" | "failed";
+  description?: string;
+  createdAt: string;
+};
+
+export type TopUpMethod = "Bank transfer" | "Debit card" | "USSD";
+export type TopUpStatus = {
+  reference: string;
+  amount: number;
+  status: "pending" | "success" | "failed";
+  balance: number;
+  isOnline: boolean;
+  minimumOnlineBalance: number;
 };
 
 export type DriverOffer = {
@@ -147,6 +177,7 @@ export type DriverWallet = {
   balance: number;
   summary: Omit<EarningsSummary, "period" | "from">;
   transactions: WalletTransaction[];
+  driverWallet?: PrepaidWallet;
 };
 
 export type NotificationPreferences = Partial<{
@@ -224,6 +255,16 @@ export const driverApi = {
 
   wallet: (token: string) =>
     apiRequest<DriverWallet>("driver/wallet", { token }),
+
+  startTopUp: (token: string, amount: number, method: TopUpMethod, callbackUrl: string) =>
+    apiRequest<{ reference: string; amount: number; authorizationUrl: string }>("driver/wallet/top-up", {
+      method: "POST",
+      token,
+      body: { amount, method, callbackUrl },
+    }),
+
+  topUpStatus: (token: string, reference: string) =>
+    apiRequest<TopUpStatus>(`driver/wallet/top-up/${encodeURIComponent(reference)}`, { token }),
 
   notificationPreferences: (token: string) =>
     apiRequest<NotificationPreferences>("driver/notification-preferences", { token }),

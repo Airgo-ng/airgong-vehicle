@@ -20,18 +20,26 @@ export default function LiveScreen() {
           <Text style={styles.subtitle}>
             {isCarHire
               ? "Add and manage your vehicles, respond to hire requests, and track booking earnings from your dashboard."
-              : "Your driver account is ready. Go online from the dashboard to start receiving live trip requests."}
+              : "Your driver account is ready. Fund your wallet to start: Airgo takes 11% from it each time you accept a job, and passengers pay you directly in cash or transfer."}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
           style={styles.primary}
-          onPress={() => router.replace(dashboardRoute)}
+          onPress={() => {
+            router.replace(dashboardRoute);
+            if (!isCarHire) router.push("/wallet-top-up");
+          }}
         >
           <Text style={styles.primaryText}>
-            {isCarHire ? "Set up my cars" : "Go to driver dashboard"}
+            {isCarHire ? "Set up my cars" : "Fund wallet and start"}
           </Text>
         </Pressable>
+        {!isCarHire ? (
+          <Pressable accessibilityRole="button" style={styles.secondary} onPress={() => router.replace(dashboardRoute)}>
+            <Text style={styles.secondaryText}>I will do this later</Text>
+          </Pressable>
+        ) : null}
       </View>
     </SafeAreaView>
   );
@@ -76,4 +84,6 @@ const styles = StyleSheet.create({
     marginTop: "auto",
   },
   primaryText: { color: "#111", fontSize: 20, fontWeight: "500" },
+  secondary: { alignItems: "center", paddingVertical: 18 },
+  secondaryText: { color: "#0d0795", fontSize: 17, fontWeight: "500" },
 });

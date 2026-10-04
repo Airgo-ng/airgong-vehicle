@@ -20,22 +20,28 @@ export function PaymentProcessingScreen() {
 export function TopUpSuccessScreen({
   amount,
   balance,
+  minimumOnlineBalance = 300,
   onDone,
 }: {
   amount: number;
   balance: number;
+  minimumOnlineBalance?: number;
   onDone: () => void;
 }) {
+  const ready = balance >= minimumOnlineBalance;
   return (
     <View style={styles.resultScreen}>
       <View style={styles.resultContent}>
         <View style={styles.successResultIcon}>
           <Ionicons name="checkmark" size={30} color={colors.green} />
         </View>
-        <Text style={styles.resultTitle}>You are ready to work</Text>
+        <Text style={styles.resultTitle}>{ready ? "You are ready to work" : "Top up received"}</Text>
         <Text style={styles.resultCopy}>
           ₦{amount.toLocaleString()} added. Your wallet balance is ₦
-          {balance.toLocaleString()} and ride requests are now visible.
+          {balance.toLocaleString()}
+          {ready
+            ? ". You are online and ride requests are now visible."
+            : `. Add ₦${(minimumOnlineBalance - balance).toLocaleString()} more to go online.`}
         </Text>
         <View style={styles.resultBalance}>
           <Ionicons name="wallet-outline" size={34} color={colors.white} />
@@ -48,7 +54,7 @@ export function TopUpSuccessScreen({
         </View>
       </View>
       <TouchableOpacity style={styles.addButton} onPress={onDone}>
-        <Text style={styles.addButtonText}>See ride requests</Text>
+        <Text style={styles.addButtonText}>{ready ? "See ride requests" : "Done"}</Text>
       </TouchableOpacity>
     </View>
   );

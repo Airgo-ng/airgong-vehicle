@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
 import { useAuth } from "../context/auth-context";
 import {
   driverApi,
-  type DriverProfile,
-  type DriverWallet,
-  type WalletTransaction,
+  type PrepaidWallet,
+  type PrepaidWalletTransaction,
 } from "../lib/driver-api";
 import { Ionicons } from "../lib/icons";
 import { colors, styles } from "./theme";
@@ -23,21 +24,22 @@ function money(value: number) {
 
 function transactionDate(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Date unavailable"
-    : date.toLocaleString(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      });
+  if (Number.isNaN(date.getTime())) return "";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  const time = date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
+  if (date.toDateString() === today.toDateString()) return `Today, ${time}`;
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** Figma W1 Wallet / W3 Wallet too low. */
 export function WalletScreen() {
+  const router = useRouter();
   const { token, user } = useAuth();
-  const [wallet, setWallet] = useState<DriverWallet | null>(null);
-  const [profile, setProfile] = useState<DriverProfile | null>(null);
+  const [wallet, setWallet] = useState<PrepaidWallet | null>(null);
+  const [name, setName] = useState(user?.name || "Driver");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -45,39 +47,47 @@ export function WalletScreen() {
   const load = useCallback(async (refresh = false) => {
     if (!token) return;
     if (refresh) setRefreshing(true);
-    else setLoading(true);
     setError("");
     try {
-      const [nextWallet, nextProfile] = await Promise.all([
+      const [nextWallet, profile] = await Promise.all([
         driverApi.wallet(token),
-        driverApi.profile(token),
+        driverApi.profile(token).catch(() => null),
       ]);
-      setWallet(nextWallet);
-      setProfile(nextProfile);
+      setWallet(nextWallet.driverWallet || null);
+      if (profile?.driver.name) setName(profile.driver.name);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not load your earnings wallet.");
+      setError(reason instanceof Error ? reason.message : "Could not load your wallet.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, [token]);
 
-  useEffect(() => { void load(); }, [load]);
+  // Reload whenever the tab opens, so a top-up or a new commission shows straight away.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  const name = profile?.driver.name || user?.name || "Driver";
+  const balance = wallet?.balance || 0;
+  const minimum = wallet?.minimumOnlineBalance || 300;
+  const ratePercent = Math.round((wallet?.commissionRate ?? 0.11) * 100);
+  const isInactive = balance < minimum;
+  const firstName = name.split(/\s+/)[0] || "Driver";
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
+  const transactions = wallet?.transactions || [];
 
   return (
     <View style={styles.walletPage}>
       <View style={styles.walletHeader}>
-        <Text style={styles.walletLogo}>Airgo<Text style={styles.logoAccent}>.</Text><Text style={styles.walletLogoAccent}>ng</Text> wallet</Text>
+        <Text style={styles.walletLogo}>
+          Airgo<Text style={styles.logoAccent}>.</Text>
+          <Text style={styles.walletLogoAccent}>ng</Text> wallet
+        </Text>
         <View style={styles.profilePill}>
           <View style={[styles.profilePhoto, local.profilePhoto]}><Text style={local.initials}>{initials || "A"}</Text></View>
-          <Text numberOfLines={1} style={styles.profileName}>{name}</Text>
+          <Text numberOfLines={1} style={styles.profileName}>{firstName}</Text>
         </View>
       </View>
       {loading && !wallet ? (
-        <View style={local.center}><ActivityIndicator color={colors.navy} size="large" /><Text style={local.loadingText}>Loading earnings…</Text></View>
+        <View style={local.center}><ActivityIndicator color={colors.navy} size="large" /></View>
       ) : (
         <ScrollView
           contentContainerStyle={styles.walletContent}
@@ -85,91 +95,106 @@ export function WalletScreen() {
           showsVerticalScrollIndicator={false}
         >
           {error ? <View style={local.error}><Ionicons name="alert-circle-outline" size={18} color="#b42318" /><Text style={local.errorText}>{error}</Text></View> : null}
-          <View style={styles.balanceCard}>
-            <Text style={styles.balanceLabel}>Pending earnings</Text>
-            <Text style={styles.balanceAmount}>{money(wallet?.balance || 0)}</Text>
+
+          <View style={[styles.balanceCard, isInactive && styles.inactiveBalanceCard]}>
+            <Text style={styles.balanceLabel}>Wallet balance</Text>
+            <Text style={styles.balanceAmount}>{money(balance)}</Text>
             <View style={styles.activeRow}>
-              <Ionicons name="shield-checkmark-outline" size={16} color="#75e1ae" />
-              <Text style={styles.activeText}>Held securely until payout</Text>
+              <Ionicons
+                name={isInactive ? "alert-circle-outline" : "checkmark-circle-outline"}
+                size={15}
+                color={isInactive ? colors.white : "#75e1ae"}
+              />
+              <Text style={styles.activeText}>
+                {isInactive ? "Inactive · you cannot see ride requests" : "Active · you can accept rides"}
+              </Text>
             </View>
           </View>
 
-          <View style={local.summaryRow}>
-            <WalletStat label="Paid" value={money(wallet?.summary.paid || 0)} />
-            <WalletStat label="Total earned" value={money(wallet?.summary.totalEarnings || 0)} />
-            <WalletStat label="Failed" value={money(wallet?.summary.failed || 0)} danger={(wallet?.summary.failed || 0) > 0} />
-          </View>
+          {isInactive ? (
+            <View style={styles.walletWarning}>
+              <View style={styles.warningTitleRow}>
+                <Ionicons name="alert-circle-outline" size={15} color={colors.alert} />
+                <Text style={styles.warningTitle}>Add {money(minimum - balance)} to start working again</Text>
+              </View>
+              <Text style={styles.warningCopy}>
+                You need at least {money(minimum)} in your wallet to see and accept ride requests.
+              </Text>
+            </View>
+          ) : null}
 
-          <View style={styles.walletInfo}>
-            <View style={styles.infoTitleRow}>
-              <Ionicons name="shield-checkmark-outline" size={16} color={colors.navy} />
-              <Text style={styles.infoTitle}>Escrow earnings wallet</Text>
-            </View>
-            <Text style={local.infoCopy}>Customer payments are held securely. Pending earnings move to paid after Airgo releases the driver payout.</Text>
-          </View>
+          <TouchableOpacity accessibilityRole="button" style={styles.topUpButton} onPress={() => router.push("/wallet-top-up")}>
+            <Text style={styles.topUpButtonText}>{isInactive ? "Top up now" : "Top up wallet"}</Text>
+          </TouchableOpacity>
 
-          <Text style={styles.recentTitle}>Recent payouts</Text>
-          {wallet?.transactions.length ? (
-            <View style={styles.transactionCard}>
-              {wallet.transactions.map((transaction, index) => (
-                <Transaction
-                  key={transaction._id}
-                  last={index === wallet.transactions.length - 1}
-                  transaction={transaction}
-                />
-              ))}
-            </View>
-          ) : (
-            <View style={local.empty}>
-              <Ionicons name="wallet-outline" size={28} color={colors.muted} />
-              <Text style={local.emptyTitle}>No payouts yet</Text>
-              <Text style={local.emptyCopy}>Earnings from completed paid trips will appear here.</Text>
-            </View>
-          )}
+          {!isInactive ? (
+            <>
+              <View style={styles.walletInfo}>
+                <View style={styles.infoTitleRow}>
+                  <Ionicons name="shield-checkmark-outline" size={16} color={colors.navy} />
+                  <Text style={styles.infoTitle}>How your wallet works</Text>
+                </View>
+                {[
+                  `Airgo takes ${ratePercent}% from your wallet each time you accept a job`,
+                  "Passengers pay you directly at the end of the trip",
+                  `Keep at least ${money(minimum)} to stay active`,
+                  "Cancelled jobs are refunded to your wallet",
+                ].map((item) => (
+                  <View style={styles.bulletRow} key={item}>
+                    <Text style={styles.bullet}>•</Text>
+                    <Text style={[styles.bulletText, local.bulletText]}>{item}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <Text style={styles.recentTitle}>Recent</Text>
+              {transactions.length ? (
+                <View style={styles.transactionCard}>
+                  {transactions.map((item, index) => (
+                    <Transaction key={item._id} item={item} last={index === transactions.length - 1} />
+                  ))}
+                </View>
+              ) : (
+                <View style={local.empty}>
+                  <Ionicons name="wallet-outline" size={28} color={colors.muted} />
+                  <Text style={local.emptyCopy}>Top ups, commissions and refunds will appear here.</Text>
+                </View>
+              )}
+            </>
+          ) : null}
         </ScrollView>
       )}
     </View>
   );
 }
 
-function WalletStat({ danger = false, label, value }: { danger?: boolean; label: string; value: string }) {
-  return <View style={local.stat}><Text style={[local.statValue, danger && local.danger]}>{value}</Text><Text style={local.statLabel}>{label}</Text></View>;
-}
-
-function Transaction({ last, transaction }: { last: boolean; transaction: WalletTransaction }) {
-  const status = transaction.payoutStatus === "success"
-    ? "Paid out"
-    : transaction.payoutStatus === "processing"
-      ? "Processing payout"
-      : transaction.payoutStatus === "failed"
-        ? "Payout failed"
-        : "Pending payout";
+function Transaction({ item, last }: { item: PrepaidWalletTransaction; last: boolean }) {
+  const credit = item.type === "topup" || item.type === "refund" || (item.type === "adjustment" && item.amount > 0);
+  const title = item.type === "topup"
+    ? item.status === "failed" ? "Top up failed" : "Top up"
+    : item.description || (item.type === "refund" ? "Refund · cancelled trip" : "Commission");
+  const amount = `${credit ? "+" : "−"} ${money(Math.abs(item.amount))}`;
   return (
     <View style={[styles.transactionRow, !last && styles.transactionDivider]}>
       <View style={local.transactionCopy}>
-        <Text style={styles.transactionTitle}>{status}</Text>
-        <Text style={styles.transactionDate}>{transactionDate(transaction.createdAt)}</Text>
+        <Text style={styles.transactionTitle}>{title}</Text>
+        <Text style={styles.transactionDate}>{transactionDate(item.createdAt)}</Text>
       </View>
-      <Text style={[styles.transactionAmount, transaction.payoutStatus !== "failed" && styles.positiveAmount]}>{money(transaction.driverPayoutAmount)}</Text>
+      <Text style={[styles.transactionAmount, credit && item.status === "success" && styles.positiveAmount]}>
+        {item.status === "failed" ? money(item.amount) : amount}
+      </Text>
     </View>
   );
 }
 
 const local = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  loadingText: { marginTop: 12, color: colors.muted },
   profilePhoto: { alignItems: "center", justifyContent: "center", backgroundColor: colors.navy },
   initials: { color: colors.white, fontSize: 9, fontWeight: "700" },
   error: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 12, backgroundColor: "#fff1f0" },
   errorText: { flex: 1, color: "#b42318", fontSize: 13 },
-  summaryRow: { flexDirection: "row", gap: 10 },
-  stat: { flex: 1, minHeight: 92, justifyContent: "center", alignItems: "center", padding: 10, borderRadius: 16, backgroundColor: colors.white },
-  statValue: { color: colors.ink, fontSize: 14, fontWeight: "700", textAlign: "center" },
-  statLabel: { marginTop: 7, color: colors.muted, fontSize: 11, textAlign: "center" },
-  danger: { color: "#b42318" },
-  infoCopy: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  bulletText: { lineHeight: 20, paddingTop: 4 },
   transactionCopy: { flex: 1, marginRight: 12 },
-  empty: { alignItems: "center", padding: 30, borderRadius: 20, backgroundColor: colors.white },
-  emptyTitle: { marginTop: 10, color: colors.ink, fontSize: 16, fontWeight: "600" },
-  emptyCopy: { marginTop: 7, color: colors.muted, textAlign: "center", lineHeight: 20 },
+  empty: { alignItems: "center", padding: 28, borderRadius: 20, backgroundColor: colors.white },
+  emptyCopy: { marginTop: 10, color: colors.muted, textAlign: "center", lineHeight: 20 },
 });

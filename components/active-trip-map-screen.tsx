@@ -21,6 +21,7 @@ import {
 } from "../lib/mapbox-directions";
 import { Ionicons } from "../lib/icons";
 import { AndroidRouteMap } from "./android-route-map";
+import { TripCompleteScreen } from "./trip-complete-screen";
 import { colors } from "./theme";
 
 const PRE_TRIP_STATUSES = [
@@ -219,6 +220,9 @@ export function ActiveTripMapScreen() {
 
   if (loading) return <StatusView icon="locate-outline" message="Loading active trip…" loading />;
   if (!trip) return <StatusView icon="car-outline" message={error || "You do not have an active trip."} onBack={() => router.replace("/(tabs)")} />;
+  if (["Trip Ended", "Completed", "Completed & Awaiting Disbursement", "Completed & Disbursed", "Paid Out"].includes(trip.status)) {
+    return <TripCompleteScreen trip={trip} onBack={() => router.replace("/(tabs)")} />;
+  }
   if (!pickup) return <StatusView icon="location-outline" message="This booking has no pickup coordinates. Create a new test ride after restarting the updated backend." onBack={() => router.back()} />;
   if (permissionDenied) return <StatusView icon="location-outline" message="Precise foreground location is required for trip navigation." action="Open settings" onAction={() => void Linking.openSettings()} onBack={() => router.back()} />;
 

@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import * as Linking from "expo-linking";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -123,13 +124,18 @@ export function AccountScreen() {
       </Section>
 
       <Section title="Driving">
-        <AccountRow icon="wallet-outline" label="Pending earnings" detail={money(wallet?.balance || 0)} onPress={() => router.push("/(tabs)/wallet")} />
+        <AccountRow icon="wallet-outline" label="Wallet" detail={money(wallet?.driverWallet?.balance || 0)} onPress={() => router.push("/(tabs)/wallet")} />
         <AccountRow icon="navigate-outline" label="Trip history" onPress={() => router.push("/(tabs)/history")} />
-        <AccountRow icon="document-text-outline" label="Driver's licence" detail={driver?.driversLicenseUrl ? "Uploaded" : "Not uploaded"} last />
+        <AccountRow icon="shield-checkmark-outline" label="Documents" detail={driver?.driversLicenseUrl ? "Verified" : "Not uploaded"} last />
       </Section>
 
-      <Section title="Personal information">
-        <AccountRow icon="person-outline" label="Email" detail={driver?.email || user?.email || ""} last />
+      <Section title="Account">
+        <AccountRow icon="person-outline" label="Personal information" detail={driver?.email || user?.email || ""} last />
+      </Section>
+
+      <Section title="Support">
+        <AccountRow icon="call-outline" label="Help centre" onPress={() => void Linking.openURL("https://wa.me/2347078344409")} />
+        <AccountRow icon="chatbubble-outline" label="Contact Airgo" onPress={() => void Linking.openURL("mailto:support@airgo.ng")} last />
       </Section>
 
       <Text style={styles.accountSectionTitle}>Notifications</Text>
