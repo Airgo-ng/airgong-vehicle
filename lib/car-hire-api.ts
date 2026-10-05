@@ -3,6 +3,7 @@ import { API_URL } from "./env";
 
 export type HireBooking = {
   _id: string;
+  rideRequestId?: string;
   itemId: string;
   itemName: string;
   clientName?: string;
@@ -81,6 +82,8 @@ export type AddHireCarPayload = {
   driverName: string;
   driverPhone: string;
   driverEmail: string;
+  /** Sign-in password for a newly created driver account (ignored for existing accounts). */
+  driverPassword?: string;
 };
 
 type BackendCar = {
@@ -117,7 +120,9 @@ function isActiveHire(booking: HireBooking) {
   return ["Accepted", "Paid", "Paid - Escrow Secured", "Confirmed", "Trip Started", "Trip Start Pending", "Trip End Pending"].includes(booking.status);
 }
 
+// Taxi rides (bookings made from a ride request) belong to the driver, not the car-hire inbox.
 function isPendingRequest(booking: HireBooking) {
+  if (booking.rideRequestId) return false;
   return booking.status === "Pending Escrow" || booking.offerStatus === "Pending Partner";
 }
 

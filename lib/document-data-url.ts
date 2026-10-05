@@ -53,15 +53,19 @@ export async function pickDocumentDataUrl(): Promise<string | null> {
       : `data:${mimeType};base64,${asset.base64}`;
   }
 
-  const result = await File.pickFileAsync({ mimeTypes: PICKER_MIME_TYPES });
-  if (result.canceled) return null;
-  const file = result.result;
-  validateSize(file.size);
-  const mimeType = documentMimeType({
-    name: file.name,
-    mimeType: file.type,
-    size: file.size,
+  // The system document picker copies the file into the app's cache, which we can always read.
+  // (File.pickFileAsync did not open reliably on Android, so the Upload buttons did nothing.)
+  const result = await DocumentPicker.getDocumentAsync({
+    type: PICKER_MIME_TYPES,
+    copyToCacheDirectory: true,
+    multiple: false,
   });
-  const base64 = await file.base64();
+  if (result.canceled) return null;
+  const asset = result.assets[0];
+  if (!asset) throw new Error("No document was selected.");
+  validateSize(asset.size);
+  const mimeType = documentMimeType(asset);
+  const base64 = await new File(asset.uri).base64();
+  if (!base64) throw new Error("The selected document could not be read.");
   return `data:${mimeType};base64,${base64}`;
 }

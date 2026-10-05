@@ -26,6 +26,7 @@ type FormValues = {
   driverName: string;
   driverPhone: string;
   driverEmail: string;
+  driverPassword: string;
 };
 const initialValues: FormValues = {
   name: "",
@@ -38,6 +39,7 @@ const initialValues: FormValues = {
   driverName: "",
   driverPhone: "",
   driverEmail: "",
+  driverPassword: "",
 };
 const categories = ["Economy", "Family", "SUV", "Luxury", "Bus"];
 type SelectedPhoto = { uri: string; dataUrl: string };
@@ -69,12 +71,18 @@ export function AddCarScreen({
       values.driverName.trim() &&
       values.driverPhone.trim() &&
       values.driverEmail.trim() &&
+      values.driverPassword.length >= 8 &&
       photos.length >= 5 &&
       confirmed,
     [values, photos.length, confirmed],
   );
   const pickPhotos = async () => {
     setPickerError("");
+    if (photos.length >= 5) {
+      setPickerError("You already have 5 photos. Remove one to add another.");
+      return;
+    }
+    try {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       setPickerError("Allow photo access in Settings to add car photos.");
@@ -107,6 +115,9 @@ export function AddCarScreen({
         return next;
       });
     }
+    } catch (reason) {
+      setPickerError(reason instanceof Error ? reason.message : "Could not open your photos.");
+    }
   };
 
   const chooseCover = (uri: string) => {
@@ -120,7 +131,7 @@ export function AddCarScreen({
   const save = async () => {
     if (!canSave) {
       setError(
-        "Complete all required fields, add 5 photos, and confirm the photo standards.",
+        "Complete all required fields (driver password at least 8 characters), add 5 photos, and confirm the photo standards.",
       );
       return;
     }
@@ -149,6 +160,7 @@ export function AddCarScreen({
         driverName: values.driverName.trim(),
         driverPhone: values.driverPhone.trim(),
         driverEmail: values.driverEmail.trim().toLowerCase(),
+        driverPassword: values.driverPassword,
       });
       onSaved(saved);
     } catch (reason) {
@@ -162,6 +174,7 @@ export function AddCarScreen({
     key: keyof FormValues,
     placeholder: string,
     keyboardType: "default" | "numeric" | "email-address" = "default",
+    secure = false,
   ) => (
     <View style={styles.hireFormField}>
       <Text style={styles.hireFieldLabel}>{label}</Text>
@@ -171,6 +184,8 @@ export function AddCarScreen({
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         keyboardType={keyboardType}
+        autoCapitalize={secure || keyboardType === "email-address" ? "none" : "sentences"}
+        secureTextEntry={secure}
         style={styles.hireTextInput}
       />
     </View>
@@ -306,6 +321,11 @@ export function AddCarScreen({
           "driver@email.com",
           "email-address",
         )}
+        {field("DRIVER PASSWORD", "driverPassword", "At least 8 characters", "default", true)}
+        <Text style={styles.hireHelper}>
+          Share this password with your driver. They sign in to Airgo Drive with the email and password above
+          and can change it later.
+        </Text>
         <TouchableOpacity
           style={styles.hireConfirm}
           onPress={() => setConfirmed((value) => !value)}
