@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { Ionicons } from "../lib/icons";
 import { Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, styles } from "./theme";
 
 export function PaymentProcessingScreen() {
@@ -28,9 +29,10 @@ export function TopUpSuccessScreen({
   minimumOnlineBalance?: number;
   onDone: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const ready = balance > minimumOnlineBalance;
   return (
-    <View style={styles.resultScreen}>
+    <View style={[styles.resultScreen, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
       <View style={styles.resultContent}>
         <View style={styles.successResultIcon}>
           <Ionicons name="checkmark" size={30} color={colors.green} />

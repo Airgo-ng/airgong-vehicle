@@ -1,7 +1,8 @@
 import { Ionicons } from "../lib/icons";
 import * as Linking from "expo-linking";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Modal, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, AppState, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, styles } from "./theme";
 import {
   PaymentProcessingScreen,
@@ -19,10 +20,10 @@ const methods = [
   {
     icon: "business-outline",
     title: "Bank transfer",
-    subtitle: "Paystack secured",
+    subtitle: "From any Nigerian bank",
   },
   { icon: "card-outline", title: "Debit card", subtitle: "Visa, Mastercard or Verve" },
-  { icon: "grid-outline", title: "USSD", subtitle: "Any Nigerian bank" },
+  { icon: "grid-outline", title: "USSD", subtitle: "GTBank customers only (*737#)" },
 ] as const;
 
 /**
@@ -40,6 +41,7 @@ export function TopUpWalletScreen({
   resumeReference?: string;
 }) {
   const { token } = useAuth();
+  const insets = useSafeAreaInsets();
   const [amount, setAmount] = useState(5000);
   const [selectedMethod, setSelectedMethod] = useState(0);
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -154,7 +156,7 @@ export function TopUpWalletScreen({
 
   return (
     <View style={styles.topUpPage}>
-      <View style={styles.topUpHeader}>
+      <View style={[styles.topUpHeader, { paddingTop: insets.top + 16 }]}>
         <TouchableOpacity
           onPress={onBack}
           hitSlop={12}
@@ -166,7 +168,7 @@ export function TopUpWalletScreen({
         <Text style={styles.topUpTitle}>Top up wallet</Text>
         <View style={styles.topUpHeaderSpacer} />
       </View>
-      <View style={styles.topUpContent}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.topUpContent, { flex: undefined }]} keyboardShouldPersistTaps="handled">
         <Text style={styles.amountLabel}>How much?</Text>
         <TextInput
           value={`₦${amount.toLocaleString()}`}
@@ -232,8 +234,8 @@ export function TopUpWalletScreen({
             </TouchableOpacity>
           ))}
         </View>
-      </View>
-      <View style={styles.topUpFooter}>
+      </ScrollView>
+      <View style={[styles.topUpFooter, { paddingBottom: Math.max(16, insets.bottom + 12) }]}>
         {error ? <Text style={[styles.paymentSubtitle, { color: "#b42318", marginBottom: 10 }]}>{error}</Text> : null}
         <TouchableOpacity
           style={[styles.addButton, amount < minimumTopUp && { opacity: 0.5 }]}

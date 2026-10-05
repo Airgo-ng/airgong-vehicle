@@ -99,6 +99,12 @@ export type DriverOffer = {
   createdAt?: string;
 };
 
+/** A ride whose fare is still being agreed between the passenger and this driver. */
+export type FareNegotiation = DriverBooking & {
+  offerStatus: "Pending Partner" | "Pending Client" | string;
+  counterPrice?: string;
+};
+
 export type AvailableRideRequest = {
   _id: string;
   fromAddress: string;
@@ -122,11 +128,18 @@ export type DriverConversation = {
   lastMessage: { message?: string; text?: string; createdAt?: string };
 };
 
+export type DriverDocuments = { licenseNumber: string; licenseUrl: string; identityUrl: string };
+
 export type DriverProfile = {
   driver: DriverDashboard["driver"] & {
     isApproved?: boolean;
     driversLicenseUrl?: string;
+    bankName?: string;
+    bankCode?: string;
+    accountNumber?: string;
+    accountName?: string;
   };
+  documents?: DriverDocuments;
   vehicle: DriverVehicle | null;
   registeredVehicle: RegisteredVehicle | null;
   rating: DriverRating;
@@ -255,6 +268,23 @@ export const driverApi = {
 
   wallet: (token: string) =>
     apiRequest<DriverWallet>("driver/wallet", { token }),
+
+  updateProfile: (token: string, userId: string, body: {
+    name?: string; phoneNumber?: string; bankName?: string; accountNumber?: string; accountName?: string;
+  }) => apiRequest<{ message: string }>(`auth/profile/${encodeURIComponent(userId)}`, { method: "PUT", token, body }),
+
+  updateDocuments: (token: string, body: { licenseDataUrl?: string; identityDataUrl?: string; licenseNumber?: string }) =>
+    apiRequest<{ message: string; documents: DriverDocuments }>("driver/documents", { method: "PUT", token, body, timeoutMs: 45_000 }),
+
+  offers: (token: string) =>
+    apiRequest<{ offers: FareNegotiation[] }>("driver/offers", { token }),
+
+  respondToOffer: (token: string, bookingId: string, action: "accept" | "reject" | "counter", fare?: number) =>
+    apiRequest<{ message: string; booking: FareNegotiation }>(`driver/bookings/${encodeURIComponent(bookingId)}/counter-offer`, {
+      method: "PUT",
+      token,
+      body: { action, ...(fare ? { fare } : {}) },
+    }),
 
   startTopUp: (token: string, amount: number, method: TopUpMethod, callbackUrl: string) =>
     apiRequest<{ reference: string; amount: number; authorizationUrl: string }>("driver/wallet/top-up", {

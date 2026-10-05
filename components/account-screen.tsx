@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import * as Linking from "expo-linking";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -66,7 +66,8 @@ export function AccountScreen() {
     }
   }, [token]);
 
-  useEffect(() => { void load(); }, [load]);
+  // Reload when the tab opens again, e.g. after editing personal details or documents.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const updatePreference = async (key: keyof NotificationPreferences, value: boolean) => {
     if (!token || updatingPreference) return;
@@ -126,11 +127,11 @@ export function AccountScreen() {
       <Section title="Driving">
         <AccountRow icon="wallet-outline" label="Wallet" detail={money(wallet?.driverWallet?.balance || 0)} onPress={() => router.push("/(tabs)/wallet")} />
         <AccountRow icon="navigate-outline" label="Trip history" onPress={() => router.push("/(tabs)/history")} />
-        <AccountRow icon="shield-checkmark-outline" label="Documents" detail={driver?.driversLicenseUrl ? "Verified" : "Not uploaded"} last />
+        <AccountRow icon="shield-checkmark-outline" label="Documents" detail={profile?.documents?.licenseUrl || driver?.driversLicenseUrl ? "Uploaded" : "Not uploaded"} onPress={() => router.push("/documents")} last />
       </Section>
 
       <Section title="Account">
-        <AccountRow icon="person-outline" label="Personal information" detail={driver?.email || user?.email || ""} last />
+        <AccountRow icon="person-outline" label="Personal information" onPress={() => router.push("/personal-info")} last />
       </Section>
 
       <Section title="Support">

@@ -2,7 +2,33 @@
 import { Whistle } from "lucide-react-native";
 import { Dimensions, StyleSheet } from "react-native";
 
-export const { width: screenWidth } = Dimensions.get("window");
+export const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
+
+// The designs are drawn for a 390 x 844 phone. On smaller phones, shrink spacing, fixed heights and
+// (a little) text so screens fit instead of being cut off or pushed under the navigation buttons.
+const widthScale = Math.min(1, screenWidth / 390);
+const heightScale = Math.min(1, screenHeight / 844);
+const fontScale = Math.max(0.88, widthScale);
+const VERTICAL = new Set(["paddingTop", "paddingBottom", "paddingVertical", "marginTop", "marginBottom", "marginVertical", "height", "minHeight", "top", "bottom", "rowGap"]);
+const HORIZONTAL = new Set(["padding", "paddingHorizontal", "paddingLeft", "paddingRight", "margin", "marginHorizontal", "marginLeft", "marginRight", "gap", "columnGap", "left", "right"]);
+const TEXT = new Set(["fontSize", "lineHeight"]);
+
+function fitToScreen<T extends Record<string, object>>(sheet: T): T {
+  if (widthScale === 1 && heightScale === 1) return sheet;
+  const fitted = {} as T;
+  for (const [name, style] of Object.entries(sheet)) {
+    const next: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(style as Record<string, unknown>)) {
+      if (typeof value !== "number") next[key] = value;
+      else if (VERTICAL.has(key)) next[key] = Math.round(value * heightScale);
+      else if (HORIZONTAL.has(key)) next[key] = Math.round(value * widthScale);
+      else if (TEXT.has(key)) next[key] = Math.round(value * fontScale);
+      else next[key] = value;
+    }
+    (fitted as Record<string, unknown>)[name] = next;
+  }
+  return fitted;
+}
 export const colors = {
   white: "#fff",
   ink: "#1e1e1e",
@@ -19,7 +45,7 @@ export const colors = {
   alert: "#d94747",
 };
 
-export const styles = StyleSheet.create({
+export const styles = fitToScreen(StyleSheet.create({
   hirePhotoScroller: { marginHorizontal: -4 },
   hirePhotoRow: { gap: 12, paddingHorizontal: 4 },
   hireCoverBadge: {
@@ -1877,7 +1903,7 @@ export const styles = StyleSheet.create({
     marginTop: 2,
   },
   loadTripsText: { color: colors.ink, fontSize: 19, fontWeight: "500" },
-});
+}));
 
 export const scale = (value: number) =>
   Math.round(value * Math.min(1, screenWidth / 780));

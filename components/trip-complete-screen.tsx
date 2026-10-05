@@ -1,5 +1,6 @@
 import { Ionicons } from "../lib/icons";
 import { Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { DriverBooking } from "../lib/driver-api";
 import { colors, styles } from "./theme";
 
@@ -15,8 +16,9 @@ export function TripCompleteScreen({ onBack, trip }: { onBack?: () => void; trip
   const commission = Number(trip?.commissionAmount) > 0 ? Math.round(Number(trip?.commissionAmount)) : Math.round(fare * COMMISSION_RATE);
   const net = Math.max(0, fare - commission);
   const passenger = trip?.clientName?.split(/\s+/)[0] || "The passenger";
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.completeScreen}>
+    <View style={[styles.completeScreen, { paddingTop: insets.top + 48, paddingBottom: Math.max(24, insets.bottom + 16), justifyContent: "center", gap: 32 }]}>
       <View style={styles.completeContent}>
         <View style={styles.completeIcon}>
           <Ionicons name="checkmark" size={20} color={colors.green} />

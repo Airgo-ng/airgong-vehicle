@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { Ionicons } from "../../lib/icons";
 import { Redirect, Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
 
 const hirerTabs = [
@@ -11,6 +12,7 @@ const hirerTabs = [
 ] as const;
 
 export default function CarHireLayout() {
+  const insets = useSafeAreaInsets();
   const { status, user } = useAuth();
   if (status === "loading") return null;
   if (status !== "authenticated" || user?.role !== "partner") {
@@ -24,9 +26,10 @@ export default function CarHireLayout() {
         tabBarActiveTintColor: "#0d0795",
         tabBarInactiveTintColor: "#8d8d87",
         tabBarStyle: {
-          height: 78,
+          // Sit above the phone's back/home buttons on every device.
+          height: 68 + insets.bottom,
           paddingTop: 8,
-          paddingBottom: 10,
+          paddingBottom: Math.max(10, insets.bottom),
           borderTopColor: "#deded8",
         },
         tabBarLabelStyle: { fontSize: 13 },

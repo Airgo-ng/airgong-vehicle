@@ -16,7 +16,9 @@ import {
   driverApi,
   type AvailableRideRequest,
   type DriverDashboard,
+  type FareNegotiation,
 } from "../lib/driver-api";
+import { FareNegotiationCard } from "./fare-negotiation-card";
 import { Ionicons } from "../lib/icons";
 import { LiveRideRequestCard } from "./live-ride-request-card";
 import { colors, responsive, styles } from "./theme";
@@ -49,6 +51,7 @@ export function HomeScreen() {
   const { token, user } = useAuth();
   const [dashboard, setDashboard] = useState<DriverDashboard | null>(null);
   const [requests, setRequests] = useState<AvailableRideRequest[]>([]);
+  const [offers, setOffers] = useState<FareNegotiation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingAvailability, setUpdatingAvailability] = useState(false);
@@ -60,7 +63,12 @@ export function HomeScreen() {
     if (showLoader) setLoading(true);
     setError("");
     try {
-      let nextDashboard = await driverApi.dashboard(token);
+      const [dashboardResult, offerResult] = await Promise.all([
+        driverApi.dashboard(token),
+        driverApi.offers(token).catch(() => ({ offers: [] as FareNegotiation[] })),
+      ]);
+      let nextDashboard = dashboardResult;
+      setOffers(offerResult.offers);
       const prepaid = nextDashboard.driverWallet;
       if (!nextDashboard.availability.isOnline && !switchedOffByDriver && prepaid
         && prepaid.balance > prepaid.minimumOnlineBalance) {
@@ -91,9 +99,13 @@ export function HomeScreen() {
     }
   }, [token]);
 
+  // Refresh every 10 seconds while the home screen is open, so new requests and passenger
+  // counter-offers show up without the driver pulling to refresh.
   useFocusEffect(
     useCallback(() => {
       void loadHome(true);
+      const timer = setInterval(() => void loadHome(), 10_000);
+      return () => clearInterval(timer);
     }, [loadHome]),
   );
 
@@ -216,6 +228,15 @@ export function HomeScreen() {
               <View key={label} style={styles.stat}><Text style={styles.statValue}>{value}</Text><Text style={styles.statLabel}>{label}</Text></View>
             ))}
           </View>
+
+          {offers.length ? (
+            <>
+              <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Fare offers</Text></View>
+              {offers.map((offer) => (
+                <FareNegotiationCard key={offer._id} offer={offer} token={token || ""} onChanged={() => void loadHome()} />
+              ))}
+            </>
+          ) : null}
 
           <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Ride requests</Text></View>
           {!isOnline ? <EmptyRequests message="Go online to load nearby requests." /> : requests.length ? requests.slice(0, 3).map((request) => (

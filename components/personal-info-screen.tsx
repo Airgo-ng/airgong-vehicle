@@ -1,0 +1,60 @@
+import { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
+import { useAuth } from "../context/auth-context";
+import { driverApi } from "../lib/driver-api";
+import { FormField, FormNote, FormPage } from "./driver-form-ui";
+
+export function PersonalInfoScreen() {
+  const router = useRouter();
+  const { token, user } = useAuth();
+  const [driverId, setDriverId] = useState("");
+  const [email, setEmail] = useState(user?.email || "");
+  const [name, setName] = useState(user?.name || "");
+  const [phone, setPhone] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [accountName, setAccountName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    driverApi.profile(token).then(({ driver }) => {
+      setDriverId(driver._id); setEmail(driver.email || ""); setName(driver.name || "");
+      setPhone(driver.phoneNumber || ""); setBankName(driver.bankName || "");
+      setAccountNumber(driver.accountNumber || ""); setAccountName(driver.accountName || "");
+    }).catch((reason) => setMessage({ tone: "error", text: reason instanceof Error ? reason.message : "Could not load your details." }));
+  }, [token]);
+
+  const save = async () => {
+    if (!token || !driverId) return;
+    const digits = phone.replace(/\D/g, "");
+    if (!name.trim()) return setMessage({ tone: "error", text: "Enter your full name." });
+    if (digits.length < 10 || digits.length > 15) return setMessage({ tone: "error", text: "Enter a valid phone number." });
+    if (accountNumber && !/^\d{10}$/.test(accountNumber)) return setMessage({ tone: "error", text: "Account number must be 10 digits." });
+    setSaving(true); setMessage(null);
+    try {
+      await driverApi.updateProfile(token, driverId, {
+        name: name.trim(), phoneNumber: phone.trim(), bankName: bankName.trim(), accountNumber, accountName: accountName.trim(),
+      });
+      setMessage({ tone: "success", text: "Your details have been saved." });
+    } catch (reason) {
+      setMessage({ tone: "error", text: reason instanceof Error ? reason.message : "Could not save your details." });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FormPage title="Personal information" onBack={() => router.back()} action={() => void save()} actionLabel="Save changes" busy={saving} disabled={!driverId}>
+      <FormField label="FULL NAME" value={name} onChangeText={setName} autoCapitalize="words" />
+      <FormField label="PHONE NUMBER" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+      <FormField label="EMAIL" value={email} editable={false} />
+      <FormNote>Your email is how you sign in. Contact Airgo support to change it.</FormNote>
+      <FormField label="BANK NAME" value={bankName} onChangeText={setBankName} placeholder="e.g. Access Bank" />
+      <FormField label="ACCOUNT NUMBER" value={accountNumber} onChangeText={(value) => setAccountNumber(value.replace(/\D/g, "").slice(0, 10))} keyboardType="number-pad" />
+      <FormField label="ACCOUNT NAME" value={accountName} onChangeText={setAccountName} autoCapitalize="words" />
+      {message ? <FormNote tone={message.tone}>{message.text}</FormNote> : null}
+    </FormPage>
+  );
+}
