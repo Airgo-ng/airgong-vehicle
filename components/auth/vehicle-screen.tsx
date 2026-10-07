@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { colors } from "../theme";
 import { useAuth } from "../../context/auth-context";
 
 export default function VehicleScreen() {
@@ -115,7 +116,7 @@ function Field({
       <Text style={styles.label}>{label}</Text>
       <TextInput
         {...props}
-        placeholderTextColor="#969691"
+        placeholderTextColor={colors.placeholder}
         style={styles.input}
       />
     </View>

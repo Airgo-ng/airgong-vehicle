@@ -29,7 +29,7 @@ export function FormField({ label, ...props }: TextInputProps & { label: string 
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput placeholderTextColor={colors.muted} {...props} style={[styles.input, props.editable === false && styles.readOnly]} />
+      <TextInput placeholderTextColor={colors.placeholder} {...props} style={[styles.input, props.editable === false && styles.readOnly]} />
     </View>
   );
 }

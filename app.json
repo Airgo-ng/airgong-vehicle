@@ -38,11 +38,7 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {},
-      "eas": {
-        "projectId": "f640d497-c730-4852-96d1-4ce728d29bca"
-      }
-    },
-    "owner": "airgoo"
+      "router": {}
+    }
   }
 }

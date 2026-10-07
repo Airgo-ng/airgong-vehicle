@@ -96,7 +96,7 @@ export function RideRequestCard({
         </View>
         <TextInput
           placeholder="₦  Enter another amount"
-          placeholderTextColor="#999"
+          placeholderTextColor={colors.placeholder}
           style={styles.customPrice}
           keyboardType="numeric"
           onChangeText={(value) => {

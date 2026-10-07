@@ -33,6 +33,8 @@ export const colors = {
   white: "#fff",
   ink: "#1e1e1e",
   muted: "#73736e",
+  /** Example text inside empty inputs: light enough that it never looks like a typed value. */
+  placeholder: "#b0b0aa",
   background: "#f7f8fa",
   line: "#deded8",
   navy: "#0d0795",

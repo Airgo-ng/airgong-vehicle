@@ -182,7 +182,7 @@ export function AddCarScreen({
         value={values[key]}
         onChangeText={(text) => update(key, text)}
         placeholder={placeholder}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.placeholder}
         keyboardType={keyboardType}
         autoCapitalize={secure || keyboardType === "email-address" ? "none" : "sentences"}
         secureTextEntry={secure}

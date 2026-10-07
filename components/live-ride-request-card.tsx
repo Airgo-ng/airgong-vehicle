@@ -178,7 +178,7 @@ export function LiveRideRequestCard({
               setFare(Number(value.replace(/[^0-9]/g, "")) || 0)
             }
             placeholder="Enter your fare"
-            placeholderTextColor="#8c8c88"
+            placeholderTextColor={colors.placeholder}
             style={cardStyles.input}
             value={fare ? String(fare) : ""}
           />

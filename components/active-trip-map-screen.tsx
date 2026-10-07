@@ -10,7 +10,8 @@ import {
   Text,
   View,
 } from "react-native";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import Constants from "expo-constants";
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/auth-context";
 import { driverApi, type DriverBooking } from "../lib/driver-api";
@@ -55,6 +56,11 @@ function routeDuration(seconds?: number) {
   const minutes = Math.max(1, Math.round(seconds / 60));
   return `${minutes} min`;
 }
+
+// Android uses Google Maps once the build has a key (GOOGLE_MAPS_ANDROID_API_KEY on EAS); older builds
+// without one keep the web map.
+const googleMapsEnabled = Boolean((Constants.expoConfig?.extra as { googleMapsEnabled?: boolean } | undefined)?.googleMapsEnabled);
+const useWebMap = Platform.OS === "android" && !googleMapsEnabled;
 
 export function ActiveTripMapScreen() {
   const router = useRouter();
@@ -179,7 +185,7 @@ export function ActiveTripMapScreen() {
   }, [destination, pickup, refreshRoute, token, trip?._id]);
 
   useEffect(() => {
-    if (Platform.OS === "android" || !driverPosition || !destination) return;
+    if (useWebMap || !driverPosition || !destination) return;
     const coordinates = (route?.coordinates?.length ? route.coordinates : [driverPosition, destination])
       .map(([longitude, latitude]) => ({ latitude, longitude }));
     map.current?.fitToCoordinates(coordinates, {
@@ -240,7 +246,7 @@ export function ActiveTripMapScreen() {
 
   return (
     <View style={local.page}>
-      {Platform.OS === "android" ? (
+      {useWebMap ? (
         <AndroidRouteMap
           driverPosition={driverPosition}
           onError={setLocationWarning}
@@ -250,6 +256,8 @@ export function ActiveTripMapScreen() {
         />
       ) : (
         <MapView
+          provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+          showsUserLocation={false}
           initialRegion={{ latitude: pickup[1], longitude: pickup[0], latitudeDelta: 0.04, longitudeDelta: 0.04 }}
           mapType="standard"
           ref={map}

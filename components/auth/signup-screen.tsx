@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { colors } from "../theme";
 import { useAuth } from "../../context/auth-context";
 
 const steps = [0, 1, 2, 3, 4];
@@ -160,7 +161,7 @@ function Field({
         <TextInput
           accessibilityLabel={label}
           placeholder={placeholder}
-          placeholderTextColor="#92928f"
+          placeholderTextColor={colors.placeholder}
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry}
           style={styles.input}

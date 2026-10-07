@@ -58,7 +58,7 @@ export function FareNegotiationCard({ offer, token, onChanged }: { offer: FareNe
               keyboardType="number-pad"
               onChangeText={setCounter}
               placeholder="Your price"
-              placeholderTextColor={colors.muted}
+              placeholderTextColor={colors.placeholder}
               style={styles.input}
               value={counter}
             />

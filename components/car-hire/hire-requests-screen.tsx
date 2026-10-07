@@ -69,7 +69,8 @@ export function HireRequestsScreen() {
             <View style={local.details}><Info label="Pickup" value={formatDate(request.checkIn)} /><Info label="Return" value={formatDate(request.checkOut)} /><Info label="Passengers" value={String(request.guests)} /></View>
             <Text style={local.estimate}>Customer price: {money(request.estimatedPrice)}</Text>
             <Text style={local.priceLabel}>Your price</Text>
-            <TextInput value={offers[request.id] || ""} onChangeText={(value) => setOffers((current) => ({ ...current, [request.id]: value.replace(/[^0-9]/g, "") }))} keyboardType="numeric" placeholder="Enter amount" style={local.input} />
+            <TextInput
+          placeholderTextColor={colors.placeholder} value={offers[request.id] || ""} onChangeText={(value) => setOffers((current) => ({ ...current, [request.id]: value.replace(/[^0-9]/g, "") }))} keyboardType="numeric" placeholder="Enter amount" style={local.input} />
             {selected > 0 ? <Text style={local.net}>After 11% commission, you receive {money(Math.round(selected * 0.89))}.</Text> : null}
             <View style={local.actions}>
               <Pressable disabled={Boolean(workingId)} onPress={() => void respond(request, "decline")} style={local.secondary}><Text style={local.secondaryText}>Decline</Text></Pressable>

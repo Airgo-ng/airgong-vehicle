@@ -171,6 +171,7 @@ export function TopUpWalletScreen({
       <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.topUpContent, { flex: undefined }]} keyboardShouldPersistTaps="handled">
         <Text style={styles.amountLabel}>How much?</Text>
         <TextInput
+          placeholderTextColor={colors.placeholder}
           value={`₦${amount.toLocaleString()}`}
           onChangeText={(value) =>
             setAmount(Number(value.replace(/[^0-9]/g, "")) || 0)

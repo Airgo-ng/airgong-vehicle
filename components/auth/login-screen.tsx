@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { colors } from "../theme";
 import { dashboardFor, useAuth } from "../../context/auth-context";
 
 export function LoginScreen() {
@@ -171,7 +172,7 @@ function Field({
         <TextInput
           accessibilityLabel={label}
           placeholder={placeholder}
-          placeholderTextColor="#242424"
+          placeholderTextColor={colors.placeholder}
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry}
           style={styles.input}
