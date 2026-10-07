@@ -38,7 +38,12 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {}
-    }
+      "router": {},
+      "googleMapsEnabled": false,
+      "eas": {
+        "projectId": "755168ce-b931-41ad-bfd9-c51491e83d5a"
+      }
+    },
+    "owner": "afrigo2"
   }
 }
