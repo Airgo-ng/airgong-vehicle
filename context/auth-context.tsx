@@ -39,6 +39,8 @@ export type RegistrationDraft = {
   name: string;
   password: string;
   phone: string;
+  /** Face photo chosen at sign-up (data URL); customers see it on bids and trips. */
+  photo: string;
   vehicle: { colour: string; make: string; plate: string };
 };
 
@@ -51,6 +53,7 @@ const emptyRegistration: RegistrationDraft = {
   name: "",
   password: "",
   phone: "",
+  photo: "",
   vehicle: { colour: "", make: "", plate: "" },
 };
 
@@ -285,6 +288,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         vehicleRegistrationDataUrl: registration.documents["Vehicle registration"] || "",
         roadworthinessDataUrl: registration.documents["Roadworthiness certificate"] || "",
         insuranceDataUrl: registration.documents["Vehicle insurance"] || "",
+        profileImageDataUrl: registration.photo || "",
         vehicle: registration.vehicle,
         app: "vehicle",
     };

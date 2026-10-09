@@ -211,6 +211,15 @@ export const driverApi = {
   dashboard: (token: string) =>
     apiRequest<DriverDashboard>("driver/dashboard", { token }),
 
+  /** How far from a pickup this driver or rider gets new requests (km). */
+  requestRadius: (token: string) =>
+    apiRequest<{ requestRadiusKm: number; options: number[] }>("driver/request-radius", { token }),
+
+  setRequestRadius: (token: string, requestRadiusKm: number) =>
+    apiRequest<{ message: string; requestRadiusKm: number; options: number[] }>("driver/request-radius", {
+      method: "PUT", token, body: { requestRadiusKm },
+    }),
+
   availableRequests: (
     token: string,
     coordinates?: { latitude: number; longitude: number },

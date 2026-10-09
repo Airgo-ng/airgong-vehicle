@@ -21,6 +21,7 @@ import {
 import { FareNegotiationCard } from "./fare-negotiation-card";
 import { Ionicons } from "../lib/icons";
 import { LiveRideRequestCard } from "./live-ride-request-card";
+import { RequestRadiusCard } from "./request-radius-card";
 import { colors, responsive, styles } from "./theme";
 
 function money(value: number) {
@@ -215,6 +216,7 @@ export function HomeScreen() {
               </Text>
             </Pressable>
           ) : null}
+          <RequestRadiusCard token={token || ""} onChanged={() => void loadHome()} />
           {activeTrip ? <Pressable onPress={() => router.push("/(tabs)/active-trip")} style={local.activeTrip}><Ionicons name="car-outline" size={22} color={colors.navy} /><View style={{ flex: 1 }}><Text style={local.activeTitle}>Open active trip map</Text><Text numberOfLines={1} style={local.activeText}>{activeTrip.itemName || "Current trip"} · {activeTrip.status}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.navy} /></Pressable> : null}
 
           <View style={styles.wallet}>

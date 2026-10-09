@@ -1,10 +1,11 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
 import { pickDocumentDataUrl } from "../../lib/document-data-url";
 import { Ionicons } from "../../lib/icons";
+import { pickProfilePhoto } from "../../lib/profile-photo";
 
 const VALID_ID = "Valid ID";
 const DRIVERS_LICENCE = "Driver’s licence";
@@ -15,7 +16,19 @@ export function VerifyDrivingScreen() {
   const [error, setError] = useState("");
   const idUploaded = Boolean(registration.documents[VALID_ID]);
   const licenceUploaded = Boolean(registration.documents[DRIVERS_LICENCE]);
-  const canSubmit = idUploaded && licenceUploaded;
+  const photoAdded = Boolean(registration.photo);
+  const canSubmit = photoAdded && idUploaded && licenceUploaded;
+
+  // Customers see this photo when the driver bids and when they arrive.
+  const pickPhoto = async () => {
+    setError("");
+    try {
+      const photo = await pickProfilePhoto();
+      if (photo) updateRegistration({ photo: photo.dataUrl });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not open your photos.");
+    }
+  };
 
   const pickDocument = async (title: string) => {
     setError("");
@@ -36,7 +49,7 @@ export function VerifyDrivingScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.page}>
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
@@ -55,9 +68,30 @@ export function VerifyDrivingScreen() {
         </View>
         <Text style={styles.title}>Verify your driving</Text>
         <Text style={styles.subtitle}>
-          Airgo checks every driver before you can take trips.
+          Airgo checks every driver before you can take trips. Add your photo, ID and licence.
         </Text>
         <View style={styles.cards}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={photoAdded ? "Change your photo" : "Add your photo"}
+            onPress={() => void pickPhoto()}
+            style={[styles.documentCard, photoAdded && styles.uploadedDocument]}
+          >
+            {photoAdded ? (
+              <Image source={{ uri: registration.photo }} style={styles.photo} accessibilityLabel="Your photo" />
+            ) : (
+              <View style={[styles.documentBox, styles.photo]}>
+                <Ionicons name="person-outline" size={20} color="#73736f" />
+              </View>
+            )}
+            <View style={styles.documentCopy}>
+              <Text style={styles.cardTitle}>Your photo</Text>
+              <Text style={photoAdded ? styles.uploadedText : styles.cardSubtitle}>
+                {photoAdded ? "Added. Tap to change" : "A clear photo of your face. Customers see it."}
+              </Text>
+            </View>
+            {!photoAdded && <Text style={styles.uploadText}>Add</Text>}
+          </Pressable>
           <DocumentCard
             title={VALID_ID}
             description="Government-issued photo ID"
@@ -82,7 +116,7 @@ export function VerifyDrivingScreen() {
         >
           <Text style={styles.submitText}>Submit for review</Text>
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -127,7 +161,7 @@ function DocumentCard({
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#fff" },
-  page: { flex: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 56 },
+  page: { flexGrow: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 56 },
   backButton: {
     width: 40,
     height: 42,
@@ -150,7 +184,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
   },
   subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 20 },
-  cards: { gap: 20, marginTop: 48 },
+  cards: { gap: 20, marginTop: 36, marginBottom: 28 },
+  photo: { width: 44, height: 44, borderRadius: 22, marginRight: 10 },
   documentCard: {
     minHeight: 70,
     borderWidth: 2,

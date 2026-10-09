@@ -1,9 +1,10 @@
-import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "../context/auth-context";
 import { driverApi } from "../lib/driver-api";
+import { mediaUrl } from "../lib/media-url";
+import { pickProfilePhoto } from "../lib/profile-photo";
 import { FormField, FormNote, FormPage } from "./driver-form-ui";
 import { colors } from "./theme";
 
@@ -28,23 +29,19 @@ export function PersonalInfoScreen() {
       setDriverId(driver._id); setEmail(driver.email || ""); setName(driver.name || "");
       setPhone(driver.phoneNumber || ""); setBankName(driver.bankName || "");
       setAccountNumber(driver.accountNumber || ""); setAccountName(driver.accountName || "");
-      setPhotoUrl(driver.profileImageUrl || "");
+      setPhotoUrl(mediaUrl(driver.profileImageUrl));
     }).catch((reason) => setMessage({ tone: "error", text: reason instanceof Error ? reason.message : "Could not load your details." }));
   }, [token]);
 
   // Customers see this photo on bids and during the trip, so they know who is coming.
   const pickPhoto = async () => {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) return setMessage({ tone: "error", text: "Allow photo access in Settings to add your photo." });
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: true });
-      const asset = result.canceled ? null : result.assets[0];
-      if (!asset?.base64) return;
-      if (asset.base64.length > 4_000_000) return setMessage({ tone: "error", text: "That photo is too large. Choose a smaller one." });
-      setNewPhoto({ uri: asset.uri, dataUrl: `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}` });
-      setMessage(null);
-    } catch {
-      setMessage({ tone: "error", text: "Could not open your photos." });
+      const photo = await pickProfilePhoto();
+      if (!photo) return;
+      setNewPhoto(photo);
+      setMessage({ tone: "success", text: "Tap Save changes to use this photo." });
+    } catch (reason) {
+      setMessage({ tone: "error", text: reason instanceof Error ? reason.message : "Could not open your photos." });
     }
   };
 
@@ -60,7 +57,7 @@ export function PersonalInfoScreen() {
         name: name.trim(), phoneNumber: phone.trim(), bankName: bankName.trim(), accountNumber, accountName: accountName.trim(),
         ...(newPhoto ? { profileImage: newPhoto.dataUrl } : {}),
       }).then((response) => {
-        if (response.user?.profileImageUrl) setPhotoUrl(response.user.profileImageUrl);
+        if (response.user?.profileImageUrl) setPhotoUrl(mediaUrl(response.user.profileImageUrl));
         setNewPhoto(null);
       });
       setMessage({ tone: "success", text: "Your details have been saved." });
