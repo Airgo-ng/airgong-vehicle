@@ -13,6 +13,7 @@ import {
   type AvailableRideRequest,
 } from "../lib/driver-api";
 import { colors } from "./theme";
+import { formatCountdown, replyDeadline, useSecondsLeft } from "../lib/use-countdown";
 
 function money(value: number) {
   return `₦${Math.round(value).toLocaleString()}`;
@@ -55,6 +56,8 @@ export function LiveRideRequestCard({
   const [pendingAction, setPendingAction] = useState<"accept" | "bid" | "withdraw" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // A bid the customer doesn't pick within 10 minutes drops off; the driver can withdraw it sooner.
+  const bidSecondsLeft = useSecondsLeft(existingOffer ? replyDeadline(existingOffer.createdAt) : null);
 
   const accept = async () => {
     if (pendingAction || requestedFare <= 0) return;
@@ -142,11 +145,18 @@ export function LiveRideRequestCard({
 
       {existingOffer ? (
         <View style={cardStyles.existingBid}>
-          <Text style={cardStyles.existingBidText}>
-            Your bid: {money(existingOffer.fare)}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text style={cardStyles.existingBidText}>
+              Your bid: {money(existingOffer.fare)}
+            </Text>
+            {bidSecondsLeft !== null ? (
+              <Text style={cardStyles.bidExpiry}>
+                {bidSecondsLeft > 0 ? `Expires in ${formatCountdown(bidSecondsLeft)} if the customer doesn't pick it` : "Expired. The customer didn't pick it."}
+              </Text>
+            ) : null}
+          </View>
           <Pressable disabled={pendingAction !== null} onPress={withdraw}>
-            <Text style={cardStyles.withdraw}>{pendingAction === "withdraw" ? "Withdrawing…" : "Withdraw"}</Text>
+            <Text style={cardStyles.withdraw}>{pendingAction === "withdraw" ? "Cancelling…" : "Cancel bid"}</Text>
           </Pressable>
         </View>
       ) : (
@@ -248,6 +258,7 @@ const cardStyles = StyleSheet.create({
   submitText: { color: colors.ink, fontSize: 15, fontWeight: "600" },
   existingBid: { marginTop: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 13, borderRadius: 12, backgroundColor: "#eef8f2" },
   existingBidText: { color: colors.green, fontWeight: "600" },
+  bidExpiry: { marginTop: 3, color: colors.muted, fontSize: 12 },
   withdraw: { color: "#b42318", fontSize: 13, fontWeight: "600" },
   notice: { marginTop: 10, color: colors.green, fontSize: 13 },
   error: { marginTop: 10, color: "#b42318", fontSize: 13 },

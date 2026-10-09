@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "../lib/icons";
 import { driverApi, type FareNegotiation } from "../lib/driver-api";
+import { formatCountdown, replyDeadline, useSecondsLeft } from "../lib/use-countdown";
 import { colors } from "./theme";
 
 const money = (value: number) => `₦${Math.round(value).toLocaleString()}`;
@@ -22,6 +23,10 @@ export function FareNegotiationCard({ offer, token, onChanged }: { offer: FareNe
   const pickup = routePart(offer.deliveryAddress, "From");
   const dropoff = routePart(offer.deliveryAddress, "To");
   const counterFare = Number(counter.replace(/\D/g, "")) || 0;
+  // Each side gets two counter-offers; after that the other side can only accept or decline.
+  const canCounter = (offer.driverCounterCount ?? 0) < 2;
+  const customersFinal = (offer.clientCounterCount ?? 0) >= 2;
+  const secondsLeft = useSecondsLeft(waitingForPassenger ? replyDeadline(offer.negotiationUpdatedAt || offer.updatedAt) : null);
 
   const respond = async (action: "accept" | "reject" | "counter") => {
     if (busy) return;
@@ -41,19 +46,29 @@ export function FareNegotiationCard({ offer, token, onChanged }: { offer: FareNe
     <View style={styles.card}>
       <View style={styles.heading}>
         <Ionicons name="navigate-outline" size={20} color={colors.navy} />
-        <Text style={styles.title}>{waitingForPassenger ? "Waiting for passenger" : `${offer.clientName?.split(" ")[0] || "Passenger"} countered`}</Text>
+        <Text style={styles.title}>{waitingForPassenger ? "Waiting for the customer" : `${offer.clientName?.split(" ")[0] || "Customer"} ${customersFinal ? "sent a final offer" : "countered"}`}</Text>
         <Text style={styles.fare}>{money(fare)}</Text>
       </View>
       {pickup ? <Text numberOfLines={2} style={styles.route}>From {pickup}</Text> : null}
       {dropoff ? <Text numberOfLines={2} style={styles.route}>To {dropoff}</Text> : null}
       {waitingForPassenger ? (
-        <Text style={styles.note}>You offered {money(fare)}. We will tell you when the passenger answers.</Text>
+        <>
+          <Text style={styles.note}>
+            You offered {money(fare)}. {secondsLeft === null ? "We will tell you when the customer answers."
+              : secondsLeft > 0 ? `If the customer doesn't answer, it cancels in ${formatCountdown(secondsLeft)}.`
+                : "The customer didn't answer, so this offer is being cancelled."}
+          </Text>
+          <Pressable disabled={Boolean(busy)} hitSlop={8} onPress={() => void respond("reject")}>
+            <Text style={styles.decline}>{busy === "reject" ? "Cancelling…" : "Cancel offer"}</Text>
+          </Pressable>
+        </>
       ) : (
         <>
           <Pressable disabled={Boolean(busy)} onPress={() => void respond("accept")} style={[styles.accept, busy && styles.disabled]}>
             {busy === "accept" ? <ActivityIndicator color={colors.white} /> : <Text style={styles.acceptText}>Accept {money(fare)}</Text>}
           </Pressable>
-          <View style={styles.counterRow}>
+          {!canCounter ? <Text style={styles.note}>You have used both of your counter-offers. Accept or decline this price.</Text> : null}
+          {canCounter ? <View style={styles.counterRow}>
             <TextInput
               keyboardType="number-pad"
               onChangeText={setCounter}
@@ -63,9 +78,9 @@ export function FareNegotiationCard({ offer, token, onChanged }: { offer: FareNe
               value={counter}
             />
             <Pressable disabled={Boolean(busy) || counterFare <= 0} onPress={() => void respond("counter")} style={[styles.counter, (busy || counterFare <= 0) && styles.disabled]}>
-              {busy === "counter" ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.counterText}>Counter</Text>}
+              {busy === "counter" ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.counterText}>{(offer.driverCounterCount ?? 0) === 1 ? "Final counter" : "Counter"}</Text>}
             </Pressable>
-          </View>
+          </View> : null}
           <Pressable disabled={Boolean(busy)} hitSlop={8} onPress={() => void respond("reject")}>
             <Text style={styles.decline}>{busy === "reject" ? "Declining…" : "Decline"}</Text>
           </Pressable>

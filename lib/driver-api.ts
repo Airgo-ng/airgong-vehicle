@@ -104,6 +104,11 @@ export type DriverOffer = {
 export type FareNegotiation = DriverBooking & {
   offerStatus: "Pending Partner" | "Pending Client" | string;
   counterPrice?: string;
+  /** Counter-offers used so far; each side gets two on rides and deliveries. */
+  clientCounterCount?: number;
+  driverCounterCount?: number;
+  /** When the price last changed (the customer's 10-minute reply window starts here). */
+  negotiationUpdatedAt?: string;
 };
 
 export type AvailableRideRequest = {
