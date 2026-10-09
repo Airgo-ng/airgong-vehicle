@@ -118,6 +118,9 @@ export function LiveRideRequestCard({
         </Text>
         <Text style={cardStyles.age}>{requestAge(request.createdAt)}</Text>
       </View>
+      <Text style={cardStyles.payment}>
+        {request.paymentMethod === "Bank transfer" ? "Customer pays you by transfer" : "Customer pays you in cash"}
+      </Text>
 
       <Route icon="radio-button-on-outline" label="PICKUP" value={request.fromAddress} />
       <Route icon="location-outline" label="DROP OFF" value={request.toAddress} />
@@ -222,6 +225,7 @@ const cardStyles = StyleSheet.create({
   card: { marginTop: 14, padding: 18, borderRadius: 20, backgroundColor: "#fff" },
   heading: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 18 },
   distance: { flex: 1, color: colors.ink, fontSize: 17, fontWeight: "600" },
+  payment: { marginTop: 6, color: colors.green, fontSize: 13, fontWeight: "600" },
   age: { color: colors.muted, fontSize: 12 },
   route: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 14 },
   routeCopy: { flex: 1 },

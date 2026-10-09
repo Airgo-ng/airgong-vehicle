@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { type PropsWithChildren, useEffect, useRef } from "react";
 import { useAuth } from "../context/auth-context";
+import { showIncomingCall } from "../lib/calls-api";
 import { registerVehiclePushToken } from "../lib/notifications";
 
 type NotificationData = Record<string, unknown>;
@@ -12,6 +13,14 @@ function stringValue(value: unknown) {
 
 function openNotification(data: NotificationData, role?: string) {
   const type = stringValue(data.type);
+  if (type === "incoming_call" && stringValue(data.callId)) {
+    showIncomingCall(stringValue(data.callId));
+    return;
+  }
+  if (type === "chat_message" && stringValue(data.bookingId)) {
+    router.push({ pathname: "/trip-chat", params: { bookingId: stringValue(data.bookingId) } });
+    return;
+  }
   if (role === "partner" || stringValue(data.click_action) === "/partner") {
     router.push("/car-hire/requests");
     return;
@@ -29,6 +38,7 @@ function openNotification(data: NotificationData, role?: string) {
     "trip_started",
     "trip_completed",
     "chat_message",
+    "missed_call",
   ].includes(type)) {
     router.push("/(tabs)/active-trip");
     return;
@@ -54,8 +64,16 @@ export function NotificationProvider({ children }: PropsWithChildren) {
       openNotification(response.notification.request.content.data ?? {}, user?.role);
     };
     const listener = Notifications.addNotificationResponseReceivedListener(respond);
+    // A call that comes in while the app is open goes straight to the call screen.
+    const received = Notifications.addNotificationReceivedListener((notification) => {
+      const data = notification.request.content.data ?? {};
+      if (status === "authenticated" && stringValue(data.type) === "incoming_call") showIncomingCall(stringValue(data.callId));
+    });
     void Notifications.getLastNotificationResponseAsync().then(respond).catch(() => undefined);
-    return () => listener.remove();
+    return () => {
+      listener.remove();
+      received.remove();
+    };
   }, [status, user?.role]);
 
   return children;

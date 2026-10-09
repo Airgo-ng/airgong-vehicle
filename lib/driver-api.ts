@@ -20,6 +20,7 @@ export type GeoPoint = {
 };
 
 export type DriverBooking = {
+  ridePaymentMethod?: "Cash" | "Bank transfer";
   _id: string;
   rideRequestId?: string;
   itemName: string;
@@ -106,6 +107,8 @@ export type FareNegotiation = DriverBooking & {
 };
 
 export type AvailableRideRequest = {
+  /** How the customer will pay you when the trip ends. */
+  paymentMethod?: "Cash" | "Bank transfer";
   _id: string;
   fromAddress: string;
   toAddress: string;
@@ -271,7 +274,11 @@ export const driverApi = {
 
   updateProfile: (token: string, userId: string, body: {
     name?: string; phoneNumber?: string; bankName?: string; accountNumber?: string; accountName?: string;
-  }) => apiRequest<{ message: string }>(`auth/profile/${encodeURIComponent(userId)}`, { method: "PUT", token, body }),
+    /** A data:image/...;base64 URL; customers see this photo on bids and trips. */
+    profileImage?: string;
+  }) => apiRequest<{ message: string; user?: { profileImageUrl?: string } }>(`auth/profile/${encodeURIComponent(userId)}`, {
+    method: "PUT", token, body, timeoutMs: body.profileImage ? 45_000 : 15_000,
+  }),
 
   updateDocuments: (token: string, body: { licenseDataUrl?: string; identityDataUrl?: string; licenseNumber?: string }) =>
     apiRequest<{ message: string; documents: DriverDocuments }>("driver/documents", { method: "PUT", token, body, timeoutMs: 45_000 }),

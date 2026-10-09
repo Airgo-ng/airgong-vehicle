@@ -14,6 +14,7 @@ import Constants from "expo-constants";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/auth-context";
+import { startCall, useIncomingCallWatcher } from "../lib/calls-api";
 import { driverApi, type DriverBooking } from "../lib/driver-api";
 import {
   drivingRoute,
@@ -70,6 +71,7 @@ export function ActiveTripMapScreen() {
   const routeRefreshAt = useRef(0);
   const routeSequence = useRef(0);
   const [trip, setTrip] = useState<DriverBooking | null>(null);
+  useIncomingCallWatcher(token, Boolean(trip?._id));
   const [driverPosition, setDriverPosition] = useState<Coordinate | null>(null);
   const [route, setRoute] = useState<DrivingRoute | null>(null);
   const [loading, setLoading] = useState(true);
@@ -290,8 +292,9 @@ export function ActiveTripMapScreen() {
         {route?.instructions[0] ? <View style={local.instruction}><Ionicons name="navigate-outline" size={20} color={colors.navy} /><Text style={local.instructionText}>{route.instructions[0]}</Text></View> : null}
         <View style={local.customerRow}>
           <View style={local.customerAvatar}><Text style={local.customerInitial}>{trip.clientName?.[0]?.toUpperCase() || "C"}</Text></View>
-          <View style={local.customerCopy}><Text style={local.customerName}>{trip.clientName || "Airgo customer"}</Text><Text style={local.customerMeta}>{tripStarted ? "Trip passenger" : "Customer pickup"}</Text></View>
-          {trip.clientPhone ? <Pressable onPress={() => void Linking.openURL(`tel:${trip.clientPhone}`)} style={local.callButton}><Ionicons name="call-outline" size={19} color={colors.navy} /></Pressable> : null}
+          <View style={local.customerCopy}><Text style={local.customerName}>{trip.clientName || "Airgo customer"}</Text><Text style={local.customerMeta}>{tripStarted ? "Trip passenger" : "Customer pickup"} · {trip.ridePaymentMethod === "Bank transfer" ? "Pays by transfer" : "Pays cash"}</Text></View>
+          <Pressable accessibilityLabel="Message customer" onPress={() => router.push({ pathname: "/trip-chat", params: { bookingId: trip._id, title: trip.clientName || "Customer" } })} style={local.callButton}><Ionicons name="chatbubble-outline" size={19} color={colors.navy} /></Pressable>
+          <Pressable accessibilityLabel="Call customer" onPress={() => startCall(trip._id, trip.clientName || "Customer")} style={[local.callButton, local.callGap]}><Ionicons name="call-outline" size={19} color={colors.navy} /></Pressable>
         </View>
         <Pressable disabled={!canAdvance || updatingTrip} onPress={() => void (canArrive ? markArrived() : advanceTrip())} style={[local.arriveButton, (!canAdvance || updatingTrip) && local.disabledButton]}>
           {updatingTrip ? <ActivityIndicator color={colors.ink} /> : <Text style={local.arriveText}>{actionLabel}</Text>}
@@ -333,6 +336,7 @@ const local = StyleSheet.create({
   customerName: { color: colors.ink, fontSize: 15, fontWeight: "600" },
   customerMeta: { marginTop: 3, color: colors.muted, fontSize: 12 },
   callButton: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "#eeeeff" },
+  callGap: { marginLeft: 8 },
   arriveButton: { minHeight: 52, marginTop: 18, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: colors.yellow },
   disabledButton: { backgroundColor: "#e8e8e4" },
   arriveText: { color: colors.ink, fontSize: 16, fontWeight: "700" },

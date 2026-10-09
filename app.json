@@ -17,7 +17,9 @@
       },
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "web": {
@@ -44,6 +46,11 @@
         "projectId": "755168ce-b931-41ad-bfd9-c51491e83d5a"
       }
     },
-    "owner": "afrigo2"
+    "owner": "afrigo2",
+    "ios": {
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Airgo Drive uses your microphone for in-app calls with your customers."
+      }
+    }
   }
 }
