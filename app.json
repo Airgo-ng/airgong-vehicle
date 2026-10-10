@@ -43,10 +43,9 @@
       "router": {},
       "googleMapsEnabled": false,
       "eas": {
-        "projectId": "755168ce-b931-41ad-bfd9-c51491e83d5a"
+        "projectId": "a918de96-2cef-4045-b2a6-5c1b345c9cee"
       }
     },
-    "owner": "afrigo2",
     "ios": {
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Airgo Drive uses your microphone for in-app calls with your customers."
