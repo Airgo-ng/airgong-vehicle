@@ -50,6 +50,7 @@
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Airgo Drive uses your microphone for in-app calls with your customers."
       }
-    }
+    },
+    "owner": "vic2"
   }
 }

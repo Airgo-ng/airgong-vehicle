@@ -19,8 +19,20 @@ export type GeoPoint = {
   coordinates: [number, number];
 };
 
+/** Package and recipient for a delivery; sent only once the delivery is agreed. */
+export type DeliveryDetails = {
+  packageSize?: "Document" | "Small" | "Medium" | "Large";
+  fragile?: boolean;
+  description?: string;
+  recipientName?: string;
+  recipientPhone?: string;
+  /** Who pays the rider: the sender at pickup or the recipient at drop-off. */
+  payer?: "pickup" | "dropoff";
+};
+
 export type DriverBooking = {
   ridePaymentMethod?: "Cash" | "Bank transfer";
+  delivery?: DeliveryDetails;
   _id: string;
   rideRequestId?: string;
   itemName: string;

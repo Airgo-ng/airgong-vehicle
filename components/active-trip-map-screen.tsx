@@ -292,10 +292,31 @@ export function ActiveTripMapScreen() {
         {route?.instructions[0] ? <View style={local.instruction}><Ionicons name="navigate-outline" size={20} color={colors.navy} /><Text style={local.instructionText}>{route.instructions[0]}</Text></View> : null}
         <View style={local.customerRow}>
           <View style={local.customerAvatar}><Text style={local.customerInitial}>{trip.clientName?.[0]?.toUpperCase() || "C"}</Text></View>
-          <View style={local.customerCopy}><Text style={local.customerName}>{trip.clientName || "Airgo customer"}</Text><Text style={local.customerMeta}>{tripStarted ? "Trip passenger" : "Customer pickup"} · {trip.ridePaymentMethod === "Bank transfer" ? "Pays by transfer" : "Pays cash"}</Text></View>
+          <View style={local.customerCopy}><Text style={local.customerName}>{trip.clientName || "Airgo customer"}</Text><Text style={local.customerMeta}>{trip.delivery ? "Sender" : tripStarted ? "Trip passenger" : "Customer pickup"} · {trip.ridePaymentMethod === "Bank transfer" ? "Pays by transfer" : "Pays cash"}</Text></View>
           <Pressable accessibilityLabel="Message customer" onPress={() => router.push({ pathname: "/trip-chat", params: { bookingId: trip._id, title: trip.clientName || "Customer" } })} style={local.callButton}><Ionicons name="chatbubble-outline" size={19} color={colors.navy} /></Pressable>
           <Pressable accessibilityLabel="Call customer" onPress={() => startCall(trip._id, trip.clientName || "Customer")} style={[local.callButton, local.callGap]}><Ionicons name="call-outline" size={19} color={colors.navy} /></Pressable>
         </View>
+        {trip.delivery ? (
+          <View style={local.delivery}>
+            <Text style={local.deliveryLabel}>DELIVER TO</Text>
+            <View style={local.deliveryRow}>
+              <View style={[local.customerCopy, local.noIndent]}>
+                <Text style={local.customerName}>{trip.delivery.recipientName || "Recipient"}</Text>
+                <Text style={local.customerMeta}>{trip.delivery.recipientPhone || "No phone number given"}</Text>
+              </View>
+              {trip.delivery.recipientPhone ? (
+                <Pressable accessibilityLabel="Call recipient" onPress={() => void Linking.openURL(`tel:${trip.delivery?.recipientPhone}`)} style={local.callButton}>
+                  <Ionicons name="call-outline" size={19} color={colors.navy} />
+                </Pressable>
+              ) : null}
+            </View>
+            <Text style={local.deliveryMeta}>
+              {[trip.delivery.packageSize ? `${trip.delivery.packageSize} package` : "Package", trip.delivery.fragile ? "Fragile, handle with care" : "",
+                trip.delivery.payer === "dropoff" ? "Recipient pays on delivery" : "Sender pays at pickup"].filter(Boolean).join(" · ")}
+            </Text>
+            {trip.delivery.description ? <Text style={local.deliveryMeta}>{trip.delivery.description}</Text> : null}
+          </View>
+        ) : null}
         <Pressable disabled={!canAdvance || updatingTrip} onPress={() => void (canArrive ? markArrived() : advanceTrip())} style={[local.arriveButton, (!canAdvance || updatingTrip) && local.disabledButton]}>
           {updatingTrip ? <ActivityIndicator color={colors.ink} /> : <Text style={local.arriveText}>{actionLabel}</Text>}
         </Pressable>
@@ -309,6 +330,11 @@ function StatusView({ action, icon, loading = false, message, onAction, onBack }
 }
 
 const local = StyleSheet.create({
+  delivery: { marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: "#f4f4fb", gap: 4 },
+  deliveryLabel: { color: colors.muted, fontSize: 11, fontWeight: "700", letterSpacing: 0.6 },
+  deliveryRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  deliveryMeta: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  noIndent: { marginLeft: 0 },
   page: { flex: 1, backgroundColor: colors.background },
   map: { flex: 1 },
   topBar: { position: "absolute", left: 18, right: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
