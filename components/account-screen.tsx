@@ -125,8 +125,15 @@ export function AccountScreen() {
       </Section>
 
       <Section title="Driving">
-        <AccountRow icon="wallet-outline" label="Wallet" detail={money(wallet?.driverWallet?.balance || 0)} onPress={() => router.push("/(tabs)/wallet")} />
-        <AccountRow icon="navigate-outline" label="Trip history" onPress={() => router.push("/(tabs)/history")} />
+        {/* Car-hire drivers are paid by the car owner from escrow, so they have no wallet or ride history. */}
+        {profile?.hireDriver ? (
+          <AccountRow icon="person-outline" label="Car owner" detail={profile.owner?.name || ""} onPress={profile.owner?.phone ? () => void Linking.openURL(`tel:${profile.owner?.phone}`) : undefined} />
+        ) : (
+          <>
+            <AccountRow icon="wallet-outline" label="Wallet" detail={money(wallet?.driverWallet?.balance || 0)} onPress={() => router.push("/(tabs)/wallet")} />
+            <AccountRow icon="navigate-outline" label="Trip history" onPress={() => router.push("/(tabs)/history")} />
+          </>
+        )}
         <AccountRow icon="shield-checkmark-outline" label="Documents" detail={profile?.documents?.licenseUrl || driver?.driversLicenseUrl ? "Uploaded" : "Not uploaded"} onPress={() => router.push("/documents")} last />
       </Section>
 

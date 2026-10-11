@@ -163,6 +163,36 @@ export type DriverProfile = {
   vehicle: DriverVehicle | null;
   registeredVehicle: RegisteredVehicle | null;
   rating: DriverRating;
+  /** True for drivers who drive a car-hire partner's car: no wallet and no ride requests. */
+  hireDriver?: boolean;
+  owner?: HireOwner | null;
+};
+
+export type HireOwner = { id: string; name: string; phone: string; email: string };
+
+/** One hire booked on the car a car-hire driver drives. */
+export type HireJob = {
+  id: string;
+  status: string;
+  customerName: string;
+  /** Shown once the customer has paid. */
+  customerPhone: string;
+  pickupAddress: string;
+  destinationAddress: string;
+  stops: string[];
+  startsAt: string;
+  endsAt: string;
+  durationUnit: "hour" | "day";
+  durationValue: number;
+  passengers: number;
+  outOfState: boolean;
+};
+
+export type HireSchedule = {
+  car: { id: string; name: string; type: string; plate: string; photo: string; location: string; approved: boolean };
+  owner: HireOwner;
+  upcoming: HireJob[];
+  past: HireJob[];
 };
 
 export type DriverTrip = {
@@ -227,6 +257,10 @@ export const driverApi = {
 
   dashboard: (token: string) =>
     apiRequest<DriverDashboard>("driver/dashboard", { token }),
+
+  /** Car-hire drivers: their car, its owner and the hires booked on it. */
+  hires: (token: string) =>
+    apiRequest<HireSchedule>("driver/hires", { token }),
 
   /** How far from a pickup this driver or rider gets new requests (km). */
   requestRadius: (token: string) =>

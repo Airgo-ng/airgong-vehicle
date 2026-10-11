@@ -3,6 +3,7 @@ import { Ionicons } from "../../lib/icons";
 import { Redirect, Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
+import { useHireDriver } from "../../lib/use-hire-driver";
 
 const tabs = [
   ["index", "Home", "home-outline"],
@@ -14,10 +15,14 @@ const tabs = [
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { status, user } = useAuth();
+  const { hireDriver, loading } = useHireDriver();
   if (status === "loading") return null;
   if (status !== "authenticated" || user?.role !== "driver")
     return <Redirect href="/auth" />;
   if (!user.isApproved) return <Redirect href="/auth/review" />;
+  if (loading) return null;
+  // Car hire is paid through escrow, so its drivers have no wallet or ride history tabs.
+  const hidden = hireDriver ? new Set(["history", "wallet"]) : new Set<string>();
   return (
     <Tabs
       screenOptions={{
@@ -40,9 +45,10 @@ export default function TabsLayout() {
           key={name}
           name={name}
           options={{
-            title,
+            title: hireDriver && name === "index" ? "Hires" : title,
+            href: hidden.has(name) ? null : undefined,
             tabBarIcon: ({ color, size }) => (
-              <Ionicons name={icon} color={color} size={size} />
+              <Ionicons name={hireDriver && name === "index" ? "calendar-outline" : icon} color={color} size={size} />
             ),
           }}
         />
