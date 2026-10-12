@@ -61,20 +61,21 @@ export function HireRequestsScreen() {
         ) : null}
         {requests.map((request) => {
           const selected = Number(offers[request.id]?.replace(/[^0-9]/g, "")) || 0;
-          const isOriginal = selected === request.estimatedPrice;
+          // Car hire is priced by bidding: customers send the trip without a price, so the owner names one.
+          const isOriginal = request.estimatedPrice > 0 && selected === request.estimatedPrice;
           return <View key={request.id} style={local.card}>
             <View style={local.customerRow}><View style={local.avatar} /><View style={{ flex: 1 }}><Text style={local.customer}>{request.customer}</Text><Text style={local.car}>{request.title}</Text></View></View>
             <Route icon="locate-outline" label="PICKUP" value={request.pickup} />
             <Route icon="location-outline" label="DROP-OFF" value={request.destination} />
             <View style={local.details}><Info label="Pickup" value={formatDate(request.checkIn)} /><Info label="Return" value={formatDate(request.checkOut)} /><Info label="Passengers" value={String(request.guests)} /></View>
-            <Text style={local.estimate}>Customer price: {money(request.estimatedPrice)}</Text>
+            {request.estimatedPrice > 0 ? <Text style={local.estimate}>Customer price: {money(request.estimatedPrice)}</Text> : null}
             <Text style={local.priceLabel}>Your price</Text>
             <TextInput
           placeholderTextColor={colors.placeholder} value={offers[request.id] || ""} onChangeText={(value) => setOffers((current) => ({ ...current, [request.id]: value.replace(/[^0-9]/g, "") }))} keyboardType="numeric" placeholder="Enter amount" style={local.input} />
             {selected > 0 ? <Text style={local.net}>After 11% commission, you receive {money(Math.round(selected * 0.89))}.</Text> : null}
             <View style={local.actions}>
               <Pressable disabled={Boolean(workingId)} onPress={() => void respond(request, "decline")} style={local.secondary}><Text style={local.secondaryText}>Decline</Text></Pressable>
-              <Pressable disabled={Boolean(workingId)} onPress={() => void respond(request, isOriginal ? "accept" : "counter")} style={local.primary}>{workingId === request.id ? <ActivityIndicator color={colors.ink} /> : <Text style={local.primaryText}>{isOriginal ? "Accept" : "Send counter"}</Text>}</Pressable>
+              <Pressable disabled={Boolean(workingId)} onPress={() => void respond(request, isOriginal ? "accept" : "counter")} style={local.primary}>{workingId === request.id ? <ActivityIndicator color={colors.ink} /> : <Text style={local.primaryText}>{isOriginal ? "Accept" : request.estimatedPrice > 0 ? "Send counter" : "Send price"}</Text>}</Pressable>
             </View>
           </View>;
         })}
