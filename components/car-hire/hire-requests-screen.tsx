@@ -15,33 +15,60 @@ export function HireRequestsScreen() {
   const [workingId, setWorkingId] = useState<string>();
   const [error, setError] = useState("");
 
-  const load = useCallback(async (refresh = false) => {
+  const load = useCallback(async (refresh = false, silent = false) => {
     if (!token || !user) return;
-    if (refresh) setRefreshing(true); else setLoading(true);
+    if (refresh) setRefreshing(true);
+    else if (!silent) setLoading(true);
     setError("");
     try {
       const dashboard = await getCarHireDashboard(token, user);
       setRequests(dashboard.hireRequests);
-      setOffers((current) => Object.fromEntries(dashboard.hireRequests.map((request) => [request.id, current[request.id] || String(request.estimatedPrice || "")])));
+      setOffers((current) => {
+        const next = { ...current };
+        for (const req of dashboard.hireRequests) {
+          // If the customer sent a counter-bid, pre-fill with customer's counter offer
+          if (req.offerStatus === "Pending Partner" && req.offeredPrice > 0) {
+            if (!next[req.id] || next[req.id] === "0") {
+              next[req.id] = String(req.offeredPrice);
+            }
+          } else if (!next[req.id]) {
+            next[req.id] = String(req.counterPrice || req.estimatedPrice || "");
+          }
+        }
+        return next;
+      });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not load hire requests.");
+      if (!silent) {
+        setError(reason instanceof Error ? reason.message : "Could not load hire requests.");
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, [token, user]);
 
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  // Polling every 4 seconds so client counter bids appear live without manual reload
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+      const timer = setInterval(() => {
+        void load(false, true);
+      }, 4000);
+      return () => clearInterval(timer);
+    }, [load])
+  );
 
-  async function respond(request: HireRequest, action: "accept" | "decline" | "counter") {
+  async function respond(request: HireRequest, action: "accept" | "decline" | "counter", explicitAmount?: number) {
     if (!token || workingId) return;
-    const amount = Number(offers[request.id]?.replace(/[^0-9]/g, "")) || 0;
+    const amount = explicitAmount !== undefined
+      ? explicitAmount
+      : Number(offers[request.id]?.replace(/[^0-9]/g, "")) || 0;
     if (action !== "decline" && amount <= 0) return setError("Enter a valid hire price.");
     setWorkingId(request.id);
     setError("");
     try {
       await respondToHireRequest(token, request.id, action, amount);
-      await load();
+      await load(false, false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not update this request.");
     } finally {
@@ -57,43 +84,181 @@ export function HireRequestsScreen() {
         {error ? <Text style={local.error}>{error}</Text> : null}
         {loading ? <ActivityIndicator style={local.loader} color={colors.navy} size="large" /> : null}
         {!loading && !requests.length ? (
-          <View style={local.empty}><Ionicons name="car-outline" size={34} color={colors.muted} /><Text style={local.emptyTitle}>No new hire requests</Text><Text style={local.emptyText}>Customer requests for your cars will appear here.</Text></View>
+          <View style={local.empty}>
+            <Ionicons name="car-outline" size={34} color={colors.muted} />
+            <Text style={local.emptyTitle}>No new hire requests</Text>
+            <Text style={local.emptyText}>Customer requests for your cars will appear here.</Text>
+          </View>
         ) : null}
         {requests.map((request) => {
           const selected = Number(offers[request.id]?.replace(/[^0-9]/g, "")) || 0;
-          // Car hire is priced by bidding: customers send the trip without a price, so the owner names one.
-          const isOriginal = request.estimatedPrice > 0 && selected === request.estimatedPrice;
-          return <View key={request.id} style={local.card}>
-            <View style={local.customerRow}><View style={local.avatar} /><View style={{ flex: 1 }}><Text style={local.customer}>{request.customer}</Text><Text style={local.car}>{request.title}</Text></View></View>
-            <Route icon="locate-outline" label="PICKUP" value={request.pickup} />
-            <Route icon="location-outline" label="DROP-OFF" value={request.destination} />
-            <View style={local.details}><Info label="Pickup" value={formatDate(request.checkIn)} /><Info label="Return" value={formatDate(request.checkOut)} /><Info label="Passengers" value={String(request.guests)} /></View>
-            {request.estimatedPrice > 0 ? <Text style={local.estimate}>Customer price: {money(request.estimatedPrice)}</Text> : null}
-            <Text style={local.priceLabel}>Your price</Text>
-            <TextInput
-          placeholderTextColor={colors.placeholder} value={offers[request.id] || ""} onChangeText={(value) => setOffers((current) => ({ ...current, [request.id]: value.replace(/[^0-9]/g, "") }))} keyboardType="numeric" placeholder="Enter amount" style={local.input} />
-            {selected > 0 ? <Text style={local.net}>After 11% commission, you receive {money(Math.round(selected * 0.89))}.</Text> : null}
-            <View style={local.actions}>
-              <Pressable disabled={Boolean(workingId)} onPress={() => void respond(request, "decline")} style={local.secondary}><Text style={local.secondaryText}>Decline</Text></Pressable>
-              <Pressable disabled={Boolean(workingId)} onPress={() => void respond(request, isOriginal ? "accept" : "counter")} style={local.primary}>{workingId === request.id ? <ActivityIndicator color={colors.ink} /> : <Text style={local.primaryText}>{isOriginal ? "Accept" : request.estimatedPrice > 0 ? "Send counter" : "Send price"}</Text>}</Pressable>
+          const isClientCounter = request.offerStatus === "Pending Partner" && request.offeredPrice > 0;
+          const isWaitingClient = request.offerStatus === "Pending Client";
+
+          return (
+            <View key={request.id} style={local.card}>
+              <View style={local.customerRow}>
+                <View style={local.avatar} />
+                <View style={{ flex: 1 }}>
+                  <Text style={local.customer}>{request.customer}</Text>
+                  <Text style={local.car}>{request.title}</Text>
+                </View>
+              </View>
+
+              {isClientCounter ? (
+                <View style={local.counterBanner}>
+                  <Ionicons name="chatbubbles" size={18} color="#0d599f" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={local.counterBannerTitle}>Client Counter-Bid Received</Text>
+                    <Text style={local.counterBannerText}>Client offered {money(request.offeredPrice)}</Text>
+                  </View>
+                </View>
+              ) : isWaitingClient ? (
+                <View style={local.waitingBanner}>
+                  <Ionicons name="time-outline" size={18} color="#92400e" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={local.waitingBannerTitle}>Waiting for Client Response</Text>
+                    <Text style={local.waitingBannerText}>
+                      You offered {money(request.counterPrice || Number(offers[request.id]) || 0)}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <View style={local.newBanner}>
+                  <Ionicons name="sparkles-outline" size={18} color="#065f46" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={local.newBannerTitle}>New Hire Request</Text>
+                    <Text style={local.newBannerText}>Set your price for this trip</Text>
+                  </View>
+                </View>
+              )}
+
+              <Route icon="locate-outline" label="PICKUP" value={request.pickup} />
+              <Route icon="location-outline" label="DROP-OFF" value={request.destination} />
+              <View style={local.details}>
+                <Info label="Pickup" value={formatDate(request.checkIn)} />
+                <Info label="Return" value={formatDate(request.checkOut)} />
+                <Info label="Passengers" value={String(request.guests)} />
+              </View>
+
+              {/* One-tap Accept Counter Bid */}
+              {isClientCounter ? (
+                <Pressable
+                  disabled={Boolean(workingId)}
+                  onPress={() => void respond(request, "accept", request.offeredPrice)}
+                  style={local.acceptCounterBtn}
+                >
+                  {workingId === request.id ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <Text style={local.acceptCounterBtnText}>
+                      ✓ Accept Client Counter ({money(request.offeredPrice)})
+                    </Text>
+                  )}
+                </Pressable>
+              ) : null}
+
+              <Text style={local.priceLabel}>
+                {isClientCounter ? "Or send a new counter-price" : isWaitingClient ? "Update your offer" : "Your price"}
+              </Text>
+              <TextInput
+                placeholderTextColor={colors.placeholder}
+                value={offers[request.id] || ""}
+                onChangeText={(value) => setOffers((current) => ({ ...current, [request.id]: value.replace(/[^0-9]/g, "") }))}
+                keyboardType="numeric"
+                placeholder={isClientCounter ? `e.g. ${request.offeredPrice + 5000}` : "Enter amount"}
+                style={local.input}
+              />
+              {selected > 0 ? (
+                <Text style={local.net}>After 11% commission, you receive {money(Math.round(selected * 0.89))}.</Text>
+              ) : null}
+
+              <View style={local.actions}>
+                <Pressable disabled={Boolean(workingId)} onPress={() => void respond(request, "decline")} style={local.secondary}>
+                  <Text style={local.secondaryText}>Decline</Text>
+                </Pressable>
+                <Pressable
+                  disabled={Boolean(workingId)}
+                  onPress={() => void respond(request, "counter")}
+                  style={local.primary}
+                >
+                  {workingId === request.id ? (
+                    <ActivityIndicator color={colors.ink} />
+                  ) : (
+                    <Text style={local.primaryText}>
+                      {isClientCounter || isWaitingClient ? "Send Counter" : "Send Price"}
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
             </View>
-          </View>;
+          );
         })}
       </ScrollView>
     </View>
   );
 }
 
-function Route({ icon, label, value }: { icon: string; label: string; value: string }) { return <View style={local.route}><Ionicons name={icon} size={20} color={colors.muted} /><View style={{ flex: 1 }}><Text style={local.routeLabel}>{label}</Text><Text style={local.routeValue}>{value}</Text></View></View>; }
-function Info({ label, value }: { label: string; value: string }) { return <View style={local.info}><Text style={local.infoLabel}>{label}</Text><Text style={local.infoValue}>{value}</Text></View>; }
+function Route({ icon, label, value }: { icon: string; label: string; value: string }) {
+  return (
+    <View style={local.route}>
+      <Ionicons name={icon} size={20} color={colors.muted} />
+      <View style={{ flex: 1 }}>
+        <Text style={local.routeLabel}>{label}</Text>
+        <Text style={local.routeValue}>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={local.info}>
+      <Text style={local.infoLabel}>{label}</Text>
+      <Text style={local.infoValue}>{value}</Text>
+    </View>
+  );
+}
 
 const local = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#f7f7f5" }, content: { padding: 22, paddingBottom: 40 }, title: { color: colors.ink, fontSize: 28, fontWeight: "700" }, subtitle: { marginTop: 5, color: colors.muted },
-  error: { marginTop: 14, padding: 12, color: "#b42318", backgroundColor: "#fff1f0", borderRadius: 12 }, loader: { marginTop: 48 },
-  empty: { alignItems: "center", marginTop: 35, padding: 32, backgroundColor: "#fff", borderRadius: 20 }, emptyTitle: { marginTop: 12, color: colors.ink, fontSize: 18, fontWeight: "700" }, emptyText: { marginTop: 6, color: colors.muted, textAlign: "center" },
-  card: { marginTop: 18, padding: 18, borderRadius: 20, backgroundColor: "#fff" }, customerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 18 }, avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#dfe1e8" }, customer: { color: colors.ink, fontSize: 17, fontWeight: "700" }, car: { marginTop: 2, color: colors.muted },
-  route: { flexDirection: "row", alignItems: "flex-start", gap: 11, marginBottom: 13 }, routeLabel: { color: colors.muted, fontSize: 10, letterSpacing: 0.7 }, routeValue: { marginTop: 3, color: colors.ink, lineHeight: 20 },
-  details: { flexDirection: "row", gap: 8, marginTop: 5 }, info: { flex: 1, padding: 10, borderRadius: 10, backgroundColor: "#f7f7f5" }, infoLabel: { color: colors.muted, fontSize: 10 }, infoValue: { marginTop: 4, color: colors.ink, fontSize: 12, fontWeight: "600" },
-  estimate: { marginTop: 16, color: colors.navy, fontWeight: "700" }, priceLabel: { marginTop: 18, color: colors.ink, fontWeight: "600" }, input: { marginTop: 8, padding: 13, borderWidth: 1, borderColor: "#d8d8d2", borderRadius: 12, color: colors.ink, fontSize: 17 }, net: { marginTop: 8, color: colors.muted, fontSize: 12 },
-  actions: { flexDirection: "row", gap: 12, marginTop: 18 }, primary: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.yellow }, primaryText: { color: colors.ink, fontWeight: "700" }, secondary: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#d8d8d2", borderRadius: 12 }, secondaryText: { color: "#b42318", fontWeight: "600" },
+  page: { flex: 1, backgroundColor: "#f7f7f5" },
+  content: { padding: 22, paddingBottom: 40 },
+  title: { color: colors.ink, fontSize: 28, fontWeight: "700" },
+  subtitle: { marginTop: 5, color: colors.muted },
+  error: { marginTop: 14, padding: 12, color: "#b42318", backgroundColor: "#fff1f0", borderRadius: 12 },
+  loader: { marginTop: 48 },
+  empty: { alignItems: "center", marginTop: 35, padding: 32, backgroundColor: "#fff", borderRadius: 20 },
+  emptyTitle: { marginTop: 12, color: colors.ink, fontSize: 18, fontWeight: "700" },
+  emptyText: { marginTop: 6, color: colors.muted, textAlign: "center" },
+  card: { marginTop: 18, padding: 18, borderRadius: 20, backgroundColor: "#fff" },
+  customerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 14 },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: "#dfe1e8" },
+  customer: { color: colors.ink, fontSize: 17, fontWeight: "700" },
+  car: { marginTop: 2, color: colors.muted },
+  counterBanner: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, backgroundColor: "#e0f2fe", borderRadius: 12, marginBottom: 14 },
+  counterBannerTitle: { color: "#0369a1", fontWeight: "700", fontSize: 13 },
+  counterBannerText: { color: "#0c4a6e", fontWeight: "600", fontSize: 14, marginTop: 2 },
+  waitingBanner: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, backgroundColor: "#fef3c7", borderRadius: 12, marginBottom: 14 },
+  waitingBannerTitle: { color: "#92400e", fontWeight: "700", fontSize: 13 },
+  waitingBannerText: { color: "#78350f", fontWeight: "600", fontSize: 14, marginTop: 2 },
+  newBanner: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, backgroundColor: "#ecfdf5", borderRadius: 12, marginBottom: 14 },
+  newBannerTitle: { color: "#065f46", fontWeight: "700", fontSize: 13 },
+  newBannerText: { color: "#047857", fontSize: 13, marginTop: 2 },
+  route: { flexDirection: "row", alignItems: "flex-start", gap: 11, marginBottom: 13 },
+  routeLabel: { color: colors.muted, fontSize: 10, letterSpacing: 0.7 },
+  routeValue: { marginTop: 3, color: colors.ink, lineHeight: 20 },
+  details: { flexDirection: "row", gap: 8, marginTop: 5 },
+  info: { flex: 1, padding: 10, borderRadius: 10, backgroundColor: "#f7f7f5" },
+  infoLabel: { color: colors.muted, fontSize: 10 },
+  infoValue: { marginTop: 4, color: colors.ink, fontSize: 12, fontWeight: "600" },
+  acceptCounterBtn: { marginTop: 14, minHeight: 46, borderRadius: 12, backgroundColor: "#16a34a", alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  acceptCounterBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
+  priceLabel: { marginTop: 16, color: colors.ink, fontWeight: "600" },
+  input: { marginTop: 8, padding: 13, borderWidth: 1, borderColor: "#d8d8d2", borderRadius: 12, color: colors.ink, fontSize: 17 },
+  net: { marginTop: 8, color: colors.muted, fontSize: 12 },
+  actions: { flexDirection: "row", gap: 12, marginTop: 18 },
+  primary: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 12, backgroundColor: colors.yellow },
+  primaryText: { color: colors.ink, fontWeight: "700" },
+  secondary: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#d8d8d2", borderRadius: 12 },
+  secondaryText: { color: "#b42318", fontWeight: "600" },
 });

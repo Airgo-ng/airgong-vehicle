@@ -18,6 +18,7 @@ export type HireBooking = {
   commissionAmount?: number;
   status: string;
   offerStatus?: string;
+  offeredPrice?: string;
   counterPrice?: string;
   travelScope?: string;
   createdAt: string;
@@ -36,7 +37,10 @@ export type HireRequest = {
   checkOut: string;
   guests: number;
   estimatedPrice: number;
+  offeredPrice: number;
+  counterPrice: number;
   offerStatus?: string;
+  status: string;
 };
 
 export type HireCar = {
@@ -122,7 +126,12 @@ function isActiveHire(booking: HireBooking) {
 // Taxi rides (bookings made from a ride request) belong to the driver, not the car-hire inbox.
 function isPendingRequest(booking: HireBooking) {
   if (booking.rideRequestId) return false;
-  return booking.status === "Pending Escrow" || booking.offerStatus === "Pending Partner";
+  if (["Cancelled", "Rejected", "Completed", "Completed & Disbursed"].includes(booking.status)) return false;
+  return (
+    booking.offerStatus === "Pending Partner" ||
+    booking.offerStatus === "Pending Client" ||
+    (booking.status === "Pending Escrow" && (!booking.offerStatus || booking.offerStatus === "None"))
+  );
 }
 
 function toCar(car: BackendCar, bookings: HireBooking[]): HireCar {
@@ -150,6 +159,11 @@ function toCar(car: BackendCar, bookings: HireBooking[]): HireCar {
 function toRequest(booking: HireBooking): HireRequest {
   const pickup = booking.pickupAddress || booking.deliveryAddress || "Pickup not provided";
   const destination = booking.destinationAddress || "Destination not provided";
+  const offered = numberValue(booking.offeredPrice);
+  const counter = numberValue(booking.counterPrice);
+  const total = numberValue(booking.totalPrice);
+  const clientBid = offered > 0 ? offered : (booking.offerStatus === "Pending Partner" ? total : 0);
+
   return {
     id: booking._id,
     carId: booking.itemId,
@@ -161,8 +175,11 @@ function toRequest(booking: HireBooking): HireRequest {
     checkIn: booking.checkIn,
     checkOut: booking.checkOut,
     guests: booking.guests || 1,
-    estimatedPrice: numberValue(booking.totalPrice),
+    estimatedPrice: clientBid,
+    offeredPrice: clientBid,
+    counterPrice: counter,
     offerStatus: booking.offerStatus,
+    status: booking.status,
   };
 }
 
