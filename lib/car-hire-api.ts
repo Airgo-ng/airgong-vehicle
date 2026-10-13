@@ -76,7 +76,6 @@ export type AddHireCarPayload = {
   features: string;
   vehicleNumber: string;
   location: string;
-  retailPrice: number;
   image: string;
   images: string[];
   driverName: string;

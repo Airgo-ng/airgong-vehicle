@@ -22,7 +22,6 @@ type FormValues = {
   features: string;
   plateNumber: string;
   location: string;
-  price: string;
   driverName: string;
   driverPhone: string;
   driverEmail: string;
@@ -35,7 +34,6 @@ const initialValues: FormValues = {
   features: "",
   plateNumber: "",
   location: "",
-  price: "",
   driverName: "",
   driverPhone: "",
   driverEmail: "",
@@ -67,7 +65,6 @@ export function AddCarScreen({
       values.seats.trim() &&
       values.plateNumber.trim() &&
       values.location.trim() &&
-      Number(values.price) > 0 &&
       values.driverName.trim() &&
       values.driverPhone.trim() &&
       values.driverEmail.trim() &&
@@ -154,7 +151,6 @@ export function AddCarScreen({
         features: values.features.trim(),
         vehicleNumber: values.plateNumber.trim(),
         location: values.location.trim(),
-        retailPrice: Number(values.price),
         image: uploaded[0],
         images: uploaded,
         driverName: values.driverName.trim(),
@@ -278,7 +274,6 @@ export function AddCarScreen({
         {field("FEATURES", "features", "e.g. AC, WiFi, Bluetooth")}
         {field("PLATE NUMBER", "plateNumber", "e.g. ABJ-888-GW")}
         {field("LOCATION", "location", "e.g. Maitama, Abuja")}
-        {field("DAILY PRICE", "price", "e.g. 25000", "numeric")}
         <Text style={styles.hireFieldLabel}>CATEGORY</Text>
         <View style={styles.hireChoiceRow}>
           {categories.map((category) => (
@@ -301,13 +296,7 @@ export function AddCarScreen({
             </TouchableOpacity>
           ))}
         </View>
-        <Text style={styles.hireHelper}>This is the daily rate shown to customers.</Text>
-        <View style={styles.hireCommission}>
-          <Text>
-            Airgo takes 11% of whichever price the customer books. On ₦25,000
-            you receive ₦22,250.
-          </Text>
-        </View>
+        
         <Text style={styles.hireFormSectionTitle}>Assign a driver</Text>
         <Text style={styles.hireHelper}>
           Every hire comes with a driver. This person gets their own Airgo login
