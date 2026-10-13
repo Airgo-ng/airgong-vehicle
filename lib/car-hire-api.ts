@@ -78,9 +78,9 @@ export type AddHireCarPayload = {
   location: string;
   image: string;
   images: string[];
-  driverName: string;
-  driverPhone: string;
-  driverEmail: string;
+  driverName?: string;
+  driverPhone?: string;
+  driverEmail?: string;
   /** Sign-in password for a newly created driver account (ignored for existing accounts). */
   driverPassword?: string;
 };

@@ -23,9 +23,6 @@ type FormValues = {
   plateNumber: string;
   location: string;
   driverName: string;
-  driverPhone: string;
-  driverEmail: string;
-  driverPassword: string;
 };
 const initialValues: FormValues = {
   name: "",
@@ -35,9 +32,6 @@ const initialValues: FormValues = {
   plateNumber: "",
   location: "",
   driverName: "",
-  driverPhone: "",
-  driverEmail: "",
-  driverPassword: "",
 };
 const categories = ["Economy", "Family", "SUV", "Luxury", "Bus"];
 type SelectedPhoto = { uri: string; dataUrl: string };
@@ -65,10 +59,6 @@ export function AddCarScreen({
       values.seats.trim() &&
       values.plateNumber.trim() &&
       values.location.trim() &&
-      values.driverName.trim() &&
-      values.driverPhone.trim() &&
-      values.driverEmail.trim() &&
-      values.driverPassword.length >= 8 &&
       photos.length >= 5 &&
       confirmed,
     [values, photos.length, confirmed],
@@ -128,7 +118,7 @@ export function AddCarScreen({
   const save = async () => {
     if (!canSave) {
       setError(
-        "Complete all required fields (driver password at least 8 characters), add 5 photos, and confirm the photo standards.",
+        "Complete all required fields, add 5 photos, and confirm the photo standards.",
       );
       return;
     }
@@ -153,10 +143,7 @@ export function AddCarScreen({
         location: values.location.trim(),
         image: uploaded[0],
         images: uploaded,
-        driverName: values.driverName.trim(),
-        driverPhone: values.driverPhone.trim(),
-        driverEmail: values.driverEmail.trim().toLowerCase(),
-        driverPassword: values.driverPassword,
+        ...(values.driverName.trim() ? { driverName: values.driverName.trim() } : {}),
       });
       onSaved(saved);
     } catch (reason) {
@@ -297,24 +284,11 @@ export function AddCarScreen({
           ))}
         </View>
         
-        <Text style={styles.hireFormSectionTitle}>Assign a driver</Text>
+        <Text style={styles.hireFormSectionTitle}>Assigned driver</Text>
         <Text style={styles.hireHelper}>
-          Every hire comes with a driver. This person gets their own Airgo login
-          for trips in this car.
+          Enter the driver's name for this vehicle. Drivers report directly to you; only you (the car owner) will receive hire requests and notifications from the platform.
         </Text>
-        {field("DRIVER NAME", "driverName", "Full name")}
-        {field("DRIVER PHONE", "driverPhone", "0803 123 4567", "numeric")}
-        {field(
-          "DRIVER EMAIL",
-          "driverEmail",
-          "driver@email.com",
-          "email-address",
-        )}
-        {field("DRIVER PASSWORD", "driverPassword", "At least 8 characters", "default", true)}
-        <Text style={styles.hireHelper}>
-          Share this password with your driver. They sign in to Airgo Drive with the email and password above
-          and can change it later.
-        </Text>
+        {field("DRIVER NAME (OPTIONAL)", "driverName", "e.g. John Doe")}
         <TouchableOpacity
           style={styles.hireConfirm}
           onPress={() => setConfirmed((value) => !value)}
