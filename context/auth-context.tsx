@@ -269,11 +269,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const submitRegistration = useCallback(async () => {
     const isCarHire = registration.business === "car-hire";
-    const registrationBody = {
+    const isDriver = !isCarHire;
+    const registrationBody: Record<string, string | object> = {
         name: registration.name.trim(),
-        email: registration.email.trim().toLowerCase(),
-        password: registration.password,
-        phone: registration.phone.replace(/[\s()-]/g, ""),
         role: isCarHire ? "partner" : "driver",
         partnerType: isCarHire
           ? "car"
@@ -284,7 +282,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         businessAddress: registration.city.trim(),
         city: registration.city.trim(),
         idDocumentDataUrl: registration.documents["Valid ID"] || "",
-        driversLicenseDataUrl: registration.documents["Driver’s licence"] || "",
+        driversLicenseDataUrl: registration.documents["Driver's licence"] || "",
         vehicleRegistrationDataUrl: registration.documents["Vehicle registration"] || "",
         roadworthinessDataUrl: registration.documents["Roadworthiness certificate"] || "",
         insuranceDataUrl: registration.documents["Vehicle insurance"] || "",
@@ -292,6 +290,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
         vehicle: registration.vehicle,
         app: "vehicle",
     };
+    // Car-hire partners log in with email+password; drivers don't need platform credentials.
+    if (!isDriver) {
+        registrationBody.email = registration.email.trim().toLowerCase();
+        registrationBody.password = registration.password;
+        registrationBody.phone = registration.phone.replace(/[\s()-]/g, "");
+    }
+
     try {
       return await apiRequest<RegisterResponse>("auth/register", {
         method: "POST",
