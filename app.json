@@ -8,6 +8,7 @@
     "scheme": "airgo-driver",
     "android": {
       "package": "ng.airgo.drive",
+      "versionCode": 23,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
