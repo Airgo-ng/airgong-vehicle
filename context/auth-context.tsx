@@ -286,7 +286,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         vehicleRegistrationDataUrl: registration.documents["Vehicle registration"] || "",
         roadworthinessDataUrl: registration.documents["Roadworthiness certificate"] || "",
         insuranceDataUrl: registration.documents["Vehicle insurance"] || "",
-        profileImageDataUrl: registration.photo || "",
+        profileImageDataUrl: registration.documents["Owner photo"] || registration.photo || "",
         vehicle: registration.vehicle,
         app: "vehicle",
     };

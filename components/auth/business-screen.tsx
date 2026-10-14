@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
 import { useAuth, type VehicleBusiness } from "../../context/auth-context";
@@ -40,7 +40,11 @@ export function BusinessScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.page}>
+      <ScrollView
+        contentContainerStyle={styles.page}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
@@ -108,7 +112,7 @@ export function BusinessScreen() {
         >
           <Text style={styles.continueText}>Continue</Text>
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -128,7 +132,7 @@ function Progress() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#fff" },
-  page: { flex: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 56 },
+  page: { flexGrow: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 56 },
   backButton: {
     width: 40,
     height: 42,

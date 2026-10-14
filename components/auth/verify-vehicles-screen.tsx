@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
 import { pickDocumentDataUrl } from "../../lib/document-data-url";
@@ -9,6 +9,11 @@ import { Ionicons } from "../../lib/icons";
 type DocumentItem = { title: string; description: string; icon: string };
 
 const documents: DocumentItem[] = [
+  {
+    title: "Owner photo",
+    description: "Clear face photo of the car owner",
+    icon: "person-outline",
+  },
   {
     title: "Valid ID",
     description: "Government-issued photo ID",
@@ -86,7 +91,11 @@ export function VerifyVehiclesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.page}>
+      <ScrollView
+        contentContainerStyle={styles.page}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Pressable
           accessibilityLabel="Go back"
           accessibilityRole="button"
@@ -167,14 +176,14 @@ export function VerifyVehiclesScreen() {
             {loading ? "Submitting…" : "Submit for review"}
           </Text>
         </Pressable>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#fff" },
-  page: { flex: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 58 },
+  page: { flexGrow: 1, paddingHorizontal: 32, paddingTop: 32, paddingBottom: 58 },
   backButton: {
     width: 40,
     height: 42,

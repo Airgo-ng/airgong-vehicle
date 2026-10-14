@@ -101,7 +101,14 @@ export function HireRequestsScreen() {
                 <View style={local.avatar} />
                 <View style={{ flex: 1 }}>
                   <Text style={local.customer}>{request.customer}</Text>
-                  <Text style={local.car}>{request.title}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text style={local.car}>{request.title}</Text>
+                    {request.durationUnit === "hour" && (
+                      <View style={local.hourBadge}>
+                        <Text style={local.hourBadgeText}>Hourly</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
               </View>
 
@@ -136,9 +143,19 @@ export function HireRequestsScreen() {
               <Route icon="locate-outline" label="PICKUP" value={request.pickup} />
               <Route icon="location-outline" label="DROP-OFF" value={request.destination} />
               <View style={local.details}>
-                <Info label="Pickup" value={formatDate(request.checkIn)} />
-                <Info label="Return" value={formatDate(request.checkOut)} />
-                <Info label="Passengers" value={String(request.guests)} />
+                {request.durationUnit === "hour" ? (
+                  <>
+                    <Info label="Date" value={formatDate(request.checkIn)} />
+                    <Info label="Duration" value={`${request.durationValue ?? 1} hr${(request.durationValue ?? 1) > 1 ? "s" : ""}`} />
+                    <Info label="Passengers" value={String(request.guests)} />
+                  </>
+                ) : (
+                  <>
+                    <Info label="Pickup" value={formatDate(request.checkIn)} />
+                    <Info label="Return" value={formatDate(request.checkOut)} />
+                    <Info label="Passengers" value={String(request.guests)} />
+                  </>
+                )}
               </View>
 
               {/* One-tap Accept Counter Bid */}
@@ -261,4 +278,6 @@ const local = StyleSheet.create({
   primaryText: { color: colors.ink, fontWeight: "700" },
   secondary: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#d8d8d2", borderRadius: 12 },
   secondaryText: { color: "#b42318", fontWeight: "600" },
+  hourBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: "#fef3c7" },
+  hourBadgeText: { color: "#92400e", fontSize: 11, fontWeight: "700" },
 });

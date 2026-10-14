@@ -21,6 +21,8 @@ export type HireBooking = {
   offeredPrice?: string;
   counterPrice?: string;
   travelScope?: string;
+  durationUnit?: "hour" | "day";
+  durationValue?: number;
   createdAt: string;
   updatedAt?: string;
 };
@@ -41,6 +43,8 @@ export type HireRequest = {
   counterPrice: number;
   offerStatus?: string;
   status: string;
+  durationUnit?: "hour" | "day";
+  durationValue?: number;
 };
 
 export type HireCar = {
@@ -180,6 +184,8 @@ function toRequest(booking: HireBooking): HireRequest {
     counterPrice: counter,
     offerStatus: booking.offerStatus,
     status: booking.status,
+    durationUnit: booking.durationUnit,
+    durationValue: booking.durationValue,
   };
 }
 
