@@ -19,12 +19,23 @@ export function SignupScreen() {
   const router = useRouter();
   const { registration, updateRegistration } = useAuth();
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
 
   const submit = () => {
     setError("");
+    const phone = registration.phone.replace(/[\s()-]/g, "");
     if (registration.name.trim().length < 2)
       return setError("Enter your full name.");
+    if (phone.length < 10 || phone.length > 15)
+      return setError("Enter a phone number with 10 to 15 digits.");
     if (!registration.city.trim()) return setError("Enter your city.");
+    if (!registration.email.includes("@") || !registration.email.includes("."))
+      return setError("Enter a valid email address.");
+    if (registration.password.length < 8)
+      return setError("Password must contain at least 8 characters.");
+    if (registration.password !== registration.confirmation)
+      return setError("Passwords do not match.");
     router.push("/auth/role");
   };
 
@@ -54,7 +65,7 @@ export function SignupScreen() {
         </View>
         <Text style={styles.title}>Create your account</Text>
         <Text style={styles.subtitle}>
-          Tell us your name and city to get started.
+          Use your existing Airgo email and password if you already have an Airgo account. Otherwise, create a new password here.
         </Text>
         <View style={styles.form}>
           <Field
@@ -64,10 +75,45 @@ export function SignupScreen() {
             onChangeText={(name) => updateRegistration({ name })}
           />
           <Field
+            label="PHONE NUMBER"
+            placeholder="0803 123 4567"
+            keyboardType="phone-pad"
+            value={registration.phone}
+            onChangeText={(phone) => updateRegistration({ phone })}
+          />
+          <Field
             label="CITY"
             placeholder="Abuja"
             value={registration.city}
             onChangeText={(city) => updateRegistration({ city })}
+          />
+          <Field
+            label="EMAIL"
+            placeholder="you@email.com"
+            keyboardType="email-address"
+            active
+            value={registration.email}
+            onChangeText={(email) => updateRegistration({ email })}
+          />
+          <Field
+            label="PASSWORD"
+            placeholder="At least 8 characters"
+            secureTextEntry={!showPassword}
+            trailingIcon={showPassword ? "eye-outline" : "eye-off-outline"}
+            onTrailingPress={() => setShowPassword((visible) => !visible)}
+            value={registration.password}
+            onChangeText={(password) => updateRegistration({ password })}
+          />
+          <Field
+            label="CONFIRM PASSWORD"
+            placeholder="Repeat your password"
+            secureTextEntry={!showConfirmation}
+            trailingIcon={showConfirmation ? "eye-outline" : "eye-off-outline"}
+            onTrailingPress={() => setShowConfirmation((visible) => !visible)}
+            value={registration.confirmation}
+            onChangeText={(confirmation) =>
+              updateRegistration({ confirmation })
+            }
           />
         </View>
         {error ? (

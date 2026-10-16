@@ -3,6 +3,7 @@ import * as Linking from "expo-linking";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,6 +20,7 @@ import {
   type NotificationPreferences,
 } from "../lib/driver-api";
 import { Ionicons } from "../lib/icons";
+import { sendTestNotification } from "../lib/notifications";
 import { colors, styles } from "./theme";
 
 const notificationLabels: Array<[keyof NotificationPreferences, string]> = [
@@ -68,6 +70,19 @@ export function AccountScreen() {
 
   // Reload when the tab opens again, e.g. after editing personal details or documents.
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const [testingPush, setTestingPush] = useState(false);
+  const testPush = async () => {
+    if (!token) return;
+    setTestingPush(true);
+    try {
+      Alert.alert("Notifications", await sendTestNotification(token));
+    } catch (reason) {
+      Alert.alert("Notifications", reason instanceof Error ? reason.message : "Could not send a test notification.");
+    } finally {
+      setTestingPush(false);
+    }
+  };
 
   const updatePreference = async (key: keyof NotificationPreferences, value: boolean) => {
     if (!token || updatingPreference) return;
@@ -148,8 +163,8 @@ export function AccountScreen() {
 
       <Text style={styles.accountSectionTitle}>Notifications</Text>
       <View style={styles.accountGroup}>
-        {notificationLabels.map(([key, label], index) => (
-          <View key={key} style={[styles.accountRow, index < notificationLabels.length - 1 && styles.accountRowDivider]}>
+        {notificationLabels.map(([key, label]) => (
+          <View key={key} style={[styles.accountRow, styles.accountRowDivider]}>
             <Ionicons name="notification-outline" size={16} color={colors.muted} />
             <Text style={styles.accountRowLabel}>{label}</Text>
             {updatingPreference === key ? <ActivityIndicator color={colors.navy} size="small" /> : (
@@ -162,6 +177,7 @@ export function AccountScreen() {
             )}
           </View>
         ))}
+        <AccountRow icon="notification-outline" label={testingPush ? "Sending a test…" : "Send a test notification"} onPress={testingPush ? undefined : () => void testPush()} last />
       </View>
 
       <Pressable onPress={async () => { await logout(); router.replace("/auth"); }}>

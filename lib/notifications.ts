@@ -42,16 +42,17 @@ async function removeToken(token: string, authToken: string) {
   });
 }
 
-export async function registerVehiclePushToken(authToken: string) {
-  if (Platform.OS !== "android" && Platform.OS !== "ios") return;
-  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return;
+/** Registers this phone for notifications. Returns what happened, for the account screen's test button. */
+export async function registerVehiclePushToken(authToken: string): Promise<string> {
+  if (Platform.OS !== "android" && Platform.OS !== "ios") return "Notifications only work in the phone app.";
+  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return "Notifications don't work in Expo Go. Use the installed Airgo Drive app.";
   try {
     await configureAndroidChannels();
     const currentPermission = await Notifications.getPermissionsAsync();
     const permission = currentPermission.status === "granted"
       ? currentPermission
       : await Notifications.requestPermissionsAsync();
-    if (permission.status !== "granted") return;
+    if (permission.status !== "granted") return "Notifications are turned off for Airgo Drive. Turn them on in your phone's Settings > Apps > Airgo Drive > Notifications.";
 
     const provider: "fcm" | "expo" = Platform.OS === "android" ? "fcm" : "expo";
     let nextToken: string;
@@ -59,7 +60,7 @@ export async function registerVehiclePushToken(authToken: string) {
       nextToken = (await Notifications.getDevicePushTokenAsync()).data;
     } else {
       const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-      if (!projectId) return;
+      if (!projectId) return "This build has no notification project set up.";
       nextToken = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     }
 
@@ -73,9 +74,23 @@ export async function registerVehiclePushToken(authToken: string) {
       body: { app: "vehicle", platform: Platform.OS, provider, token: nextToken },
     });
     await SecureStore.setItemAsync(TOKEN_KEY, nextToken);
+    return "registered";
   } catch (error) {
     console.warn("Could not register vehicle push notifications:", error);
+    return `This phone could not be registered for notifications: ${error instanceof Error ? error.message : String(error)}`;
   }
+}
+
+type PushTestResult = { delivered: boolean; message: string; firebaseReady: boolean; results?: { ok: boolean; error?: string }[] };
+
+/** Registers this phone again, then asks Airgo to send it a test notification. Returns a message to show. */
+export async function sendTestNotification(authToken: string) {
+  const registered = await registerVehiclePushToken(authToken);
+  if (registered !== "registered") return registered;
+  const result = await apiRequest<PushTestResult>("user/push-test", { method: "POST", token: authToken, body: { app: "vehicle" } });
+  if (result.delivered) return "Test notification sent. It should appear in a few seconds.";
+  const reason = result.results?.find((item) => !item.ok)?.error;
+  return reason ? `${result.message} (${reason})` : result.message;
 }
 
 export async function unregisterVehiclePushToken(authToken: string | null) {
