@@ -79,6 +79,8 @@ export function ActiveTripMapScreen() {
   const [error, setError] = useState("");
   const [locationWarning, setLocationWarning] = useState("");
   const [updatingTrip, setUpdatingTrip] = useState(false);
+  // Height of the trip card over the bottom of the map, so the route is framed in the part left visible.
+  const [sheetHeight, setSheetHeight] = useState(330);
 
   const pickup = useMemo<Coordinate | null>(() => {
     const coordinates = trip?.pickupCoords?.coordinates;
@@ -190,11 +192,12 @@ export function ActiveTripMapScreen() {
     if (useWebMap || !driverPosition || !destination) return;
     const coordinates = (route?.coordinates?.length ? route.coordinates : [driverPosition, destination])
       .map(([longitude, latitude]) => ({ latitude, longitude }));
+    // Room for the back button and status pill on top, the trip card below, and half a marker on each side.
     map.current?.fitToCoordinates(coordinates, {
       animated: true,
-      edgePadding: { top: 90, right: 40, bottom: 330, left: 40 },
+      edgePadding: { top: insets.top + 90, right: 48, bottom: sheetHeight + 36, left: 48 },
     });
-  }, [driverPosition, destination, route]);
+  }, [driverPosition, destination, route, insets.top, sheetHeight]);
 
   const markArrived = async () => {
     if (!token || !trip || updatingTrip || !PRE_TRIP_STATUSES.includes(trip.status)) return;
@@ -269,8 +272,8 @@ export function ActiveTripMapScreen() {
           toolbarEnabled={false}
         >
           {route?.coordinates.length ? <Polyline coordinates={route.coordinates.map(([longitude, latitude]) => ({ latitude, longitude }))} strokeColor={colors.navy} strokeWidth={5} /> : null}
-          {destination ? <Marker coordinate={{ latitude: destination[1], longitude: destination[0] }} title={tripStarted ? "Trip drop-off" : "Customer pickup"}><View style={local.pickupMarker}><Ionicons name={tripStarted ? "flag-outline" : "person-outline"} color={colors.white} size={18} /></View></Marker> : null}
-          {driverPosition ? <Marker coordinate={{ latitude: driverPosition[1], longitude: driverPosition[0] }} title="Your location"><View style={local.driverMarker}><Ionicons name="car-outline" color={colors.navy} size={17} /></View></Marker> : null}
+          {destination ? <Marker anchor={{ x: 0.5, y: 0.5 }} coordinate={{ latitude: destination[1], longitude: destination[0] }} title={tripStarted ? "Trip drop-off" : "Customer pickup"}><View style={local.pickupMarker}><Ionicons name={tripStarted ? "flag-outline" : "person-outline"} color={colors.white} size={18} /></View></Marker> : null}
+          {driverPosition ? <Marker anchor={{ x: 0.5, y: 0.5 }} coordinate={{ latitude: driverPosition[1], longitude: driverPosition[0] }} title="Your location"><View style={local.driverMarker}><Ionicons name="car-outline" color={colors.navy} size={17} /></View></Marker> : null}
         </MapView>
       )}
 
@@ -280,7 +283,7 @@ export function ActiveTripMapScreen() {
         <Pressable accessibilityLabel="Refresh route" onPress={() => driverPosition && destination && void refreshRoute(driverPosition, destination)} style={local.circleButton}><Ionicons name="refresh" color={colors.ink} size={20} /></Pressable>
       </View>
 
-      <View style={[local.sheet, { paddingBottom: Math.max(insets.bottom, 18) }]}>
+      <View onLayout={(event) => setSheetHeight(Math.round(event.nativeEvent.layout.height))} style={[local.sheet, { paddingBottom: Math.max(insets.bottom, 18) }]}>
         {error || locationWarning || (tripStarted && !destination) ? <View style={local.warning}><Ionicons name="alert-circle-outline" size={17} color="#b42318" /><Text style={local.warningText}>{error || locationWarning || "Drop-off coordinates are missing for this trip. Directions cannot be shown; complete the trip when you reach the destination."}</Text></View> : null}
         <Text style={local.eyebrow}>{tripStarted ? "NAVIGATE TO DROP-OFF" : "NAVIGATE TO PICKUP"}</Text>
         <Text style={local.title}>{tripStarted ? dropoffAddress(trip.deliveryAddress) : pickupAddress(trip.deliveryAddress)}</Text>
