@@ -5,7 +5,11 @@ export type DrivingRoute = {
   distanceMeters: number;
   durationSeconds: number;
   instructions: string[];
+  /** Each turn on the way, with where it happens, for live "in 200 m, turn left" prompts. */
+  steps: RouteStep[];
 };
+
+export type RouteStep = { instruction: string; location: Coordinate; distanceMeters: number };
 
 type DirectionsResponse = {
   code?: string;
@@ -15,7 +19,7 @@ type DirectionsResponse = {
     duration: number;
     geometry: { coordinates: Coordinate[]; type: "LineString" };
     legs?: Array<{
-      steps?: Array<{ maneuver?: { instruction?: string } }>;
+      steps?: Array<{ distance?: number; maneuver?: { instruction?: string; location?: Coordinate } }>;
     }>;
   }>;
 };
@@ -48,7 +52,14 @@ export async function drivingRoute(
     throw new Error(payload.message || "Mapbox could not calculate a route to the destination.");
   }
 
+  const steps = (route.legs?.[0]?.steps || []).flatMap((step) => {
+    const instruction = step.maneuver?.instruction?.trim();
+    const location = step.maneuver?.location;
+    return instruction && location?.length === 2 ? [{ instruction, location, distanceMeters: step.distance ?? 0 }] : [];
+  });
+
   return {
+    steps,
     coordinates: route.geometry.coordinates,
     distanceMeters: route.distance,
     durationSeconds: route.duration,

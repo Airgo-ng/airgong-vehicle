@@ -22,6 +22,7 @@ import {
   type DrivingRoute,
 } from "../lib/mapbox-directions";
 import { Ionicons } from "../lib/icons";
+import { formatMetres, metresBetween, routeProgress } from "../lib/route-progress";
 import { AndroidRouteMap } from "./android-route-map";
 import { TripCompleteScreen } from "./trip-complete-screen";
 import { colors } from "./theme";
@@ -62,6 +63,8 @@ function routeDuration(seconds?: number) {
 // without one keep the web map.
 const googleMapsEnabled = Boolean((Constants.expoConfig?.extra as { googleMapsEnabled?: boolean } | undefined)?.googleMapsEnabled);
 const useWebMap = Platform.OS === "android" && !googleMapsEnabled;
+// Bright blue with a white edge, readable on both the day and the night map.
+const ROUTE_COLOR = "#2563EB";
 
 export function ActiveTripMapScreen() {
   const router = useRouter();
@@ -81,6 +84,8 @@ export function ActiveTripMapScreen() {
   const [updatingTrip, setUpdatingTrip] = useState(false);
   // Height of the trip card over the bottom of the map, so the route is framed in the part left visible.
   const [sheetHeight, setSheetHeight] = useState(330);
+  // The map keeps the route framed until the driver moves it by hand; "re-centre" turns that back on.
+  const [autoFit, setAutoFit] = useState(true);
 
   const pickup = useMemo<Coordinate | null>(() => {
     const coordinates = trip?.pickupCoords?.coordinates;
@@ -188,16 +193,42 @@ export function ActiveTripMapScreen() {
     };
   }, [destination, pickup, refreshRoute, token, trip?._id]);
 
+  // How far along the route the driver is: the road still ahead, live distance and time left, next turn.
+  const progress = useMemo(
+    () => (route && driverPosition ? routeProgress(route, driverPosition) : null),
+    [route, driverPosition],
+  );
+  const remainingRoute = progress?.remaining ?? route?.coordinates ?? [];
+  const routeEnd = remainingRoute[remainingRoute.length - 1];
+  // Roads don't always reach the exact pin (a compound, a side street): a dotted line covers the last bit.
+  const showFinalApproach = Boolean(destination && routeEnd && metresBetween(routeEnd, destination) > 20);
+
+  // Driven well off the drawn route (a missed turn, a different road): fetch a new one straight away.
   useEffect(() => {
-    if (useWebMap || !driverPosition || !destination) return;
-    const coordinates = (route?.coordinates?.length ? route.coordinates : [driverPosition, destination])
+    if (!progress?.offRoute || !driverPosition || !destination) return;
+    if (Date.now() - routeRefreshAt.current < 10_000) return;
+    void refreshRoute(driverPosition, destination);
+  }, [progress?.offRoute, driverPosition, destination, refreshRoute]);
+
+  useEffect(() => {
+    if (useWebMap || !autoFit || !driverPosition || !destination) return;
+    const coordinates = (remainingRoute.length > 1 ? [...remainingRoute, destination] : [driverPosition, destination])
       .map(([longitude, latitude]) => ({ latitude, longitude }));
     // Room for the back button and status pill on top, the trip card below, and half a marker on each side.
     map.current?.fitToCoordinates(coordinates, {
       animated: true,
       edgePadding: { top: insets.top + 90, right: 48, bottom: sheetHeight + 36, left: 48 },
     });
-  }, [driverPosition, destination, route, insets.top, sheetHeight]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFit, driverPosition, destination, route, insets.top, sheetHeight]);
+
+  const openTurnByTurn = () => {
+    if (!destination) return;
+    const [longitude, latitude] = destination;
+    const web = `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}&travelmode=driving`;
+    const app = Platform.OS === "android" ? `google.navigation:q=${latitude},${longitude}&mode=d` : web;
+    void Linking.openURL(app).catch(() => Linking.openURL(web));
+  };
 
   const markArrived = async () => {
     if (!token || !trip || updatingTrip || !PRE_TRIP_STATUSES.includes(trip.status)) return;
@@ -270,8 +301,21 @@ export function ActiveTripMapScreen() {
           showsMyLocationButton={false}
           style={local.map}
           toolbarEnabled={false}
+          showsTraffic
+          showsBuildings
+          showsIndoors={false}
+          onPanDrag={() => setAutoFit(false)}
+          onRegionChangeComplete={(_, details) => { if (details?.isGesture) setAutoFit(false); }}
         >
-          {route?.coordinates.length ? <Polyline coordinates={route.coordinates.map(([longitude, latitude]) => ({ latitude, longitude }))} strokeColor={colors.navy} strokeWidth={5} /> : null}
+          {remainingRoute.length > 1 ? (
+            <>
+              <Polyline coordinates={remainingRoute.map(([longitude, latitude]) => ({ latitude, longitude }))} strokeColor={colors.white} strokeWidth={10} lineCap="round" lineJoin="round" zIndex={1} />
+              <Polyline coordinates={remainingRoute.map(([longitude, latitude]) => ({ latitude, longitude }))} strokeColor={ROUTE_COLOR} strokeWidth={6} lineCap="round" lineJoin="round" zIndex={2} />
+            </>
+          ) : null}
+          {showFinalApproach && routeEnd && destination ? (
+            <Polyline coordinates={[routeEnd, destination].map(([longitude, latitude]) => ({ latitude, longitude }))} strokeColor={ROUTE_COLOR} strokeWidth={4} lineDashPattern={[6, 8]} zIndex={2} />
+          ) : null}
           {destination ? <Marker anchor={{ x: 0.5, y: 0.5 }} coordinate={{ latitude: destination[1], longitude: destination[0] }} title={tripStarted ? "Trip drop-off" : "Customer pickup"}><View style={local.pickupMarker}><Ionicons name={tripStarted ? "flag-outline" : "person-outline"} color={colors.white} size={18} /></View></Marker> : null}
           {driverPosition ? <Marker anchor={{ x: 0.5, y: 0.5 }} coordinate={{ latitude: driverPosition[1], longitude: driverPosition[0] }} title="Your location"><View style={local.driverMarker}><Ionicons name="car-outline" color={colors.navy} size={17} /></View></Marker> : null}
         </MapView>
@@ -283,16 +327,38 @@ export function ActiveTripMapScreen() {
         <Pressable accessibilityLabel="Refresh route" onPress={() => driverPosition && destination && void refreshRoute(driverPosition, destination)} style={local.circleButton}><Ionicons name="refresh" color={colors.ink} size={20} /></Pressable>
       </View>
 
+      {!useWebMap ? (
+        <View pointerEvents="box-none" style={[local.mapActions, { bottom: sheetHeight + 14 }]}>
+          {!autoFit ? (
+            <Pressable accessibilityLabel="Re-centre on the route" onPress={() => setAutoFit(true)} style={local.circleButton}>
+              <Ionicons name="locate" color={colors.navy} size={21} />
+            </Pressable>
+          ) : null}
+          <Pressable accessibilityLabel="Open turn-by-turn directions in Google Maps" onPress={openTurnByTurn} style={[local.circleButton, local.mapActionGap]}>
+            <Ionicons name="navigate" color={colors.navy} size={20} />
+          </Pressable>
+        </View>
+      ) : null}
+
       <View onLayout={(event) => setSheetHeight(Math.round(event.nativeEvent.layout.height))} style={[local.sheet, { paddingBottom: Math.max(insets.bottom, 18) }]}>
         {error || locationWarning || (tripStarted && !destination) ? <View style={local.warning}><Ionicons name="alert-circle-outline" size={17} color="#b42318" /><Text style={local.warningText}>{error || locationWarning || "Drop-off coordinates are missing for this trip. Directions cannot be shown; complete the trip when you reach the destination."}</Text></View> : null}
         <Text style={local.eyebrow}>{tripStarted ? "NAVIGATE TO DROP-OFF" : "NAVIGATE TO PICKUP"}</Text>
         <Text style={local.title}>{tripStarted ? dropoffAddress(trip.deliveryAddress) : pickupAddress(trip.deliveryAddress)}</Text>
         <View style={local.metrics}>
-          <Text style={local.metricStrong}>{routeDuration(route?.durationSeconds)}</Text>
+          <Text style={local.metricStrong}>{routeDuration(progress?.remainingSeconds ?? route?.durationSeconds)}</Text>
           <Text style={local.metricDivider}>·</Text>
-          <Text style={local.metric}>{routeDistance(route?.distanceMeters)}</Text>
+          <Text style={local.metric}>{routeDistance(progress?.remainingMeters ?? route?.distanceMeters)}</Text>
         </View>
-        {route?.instructions[0] ? <View style={local.instruction}><Ionicons name="navigate-outline" size={20} color={colors.navy} /><Text style={local.instructionText}>{route.instructions[0]}</Text></View> : null}
+        {progress?.nextInstruction || route?.instructions[0] ? (
+          <View style={local.instruction}>
+            <Ionicons name="navigate-outline" size={20} color={colors.navy} />
+            <Text style={local.instructionText}>
+              {progress?.nextInstruction
+                ? `${progress.metresToNext !== undefined && progress.metresToNext > 30 ? `In ${formatMetres(progress.metresToNext)}: ` : ""}${progress.nextInstruction}`
+                : route?.instructions[0]}
+            </Text>
+          </View>
+        ) : null}
         <View style={local.customerRow}>
           <View style={local.customerAvatar}><Text style={local.customerInitial}>{trip.clientName?.[0]?.toUpperCase() || "C"}</Text></View>
           <View style={local.customerCopy}><Text style={local.customerName}>{trip.clientName || "Airgo customer"}</Text><Text style={local.customerMeta}>{trip.delivery ? "Sender" : tripStarted ? "Trip passenger" : "Customer pickup"} · {trip.ridePaymentMethod === "Bank transfer" ? "Pays by transfer" : "Pays cash"}</Text></View>
@@ -341,6 +407,8 @@ const local = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
   map: { flex: 1 },
   topBar: { position: "absolute", left: 18, right: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  mapActions: { position: "absolute", right: 18, alignItems: "flex-end" },
+  mapActionGap: { marginTop: 10 },
   circleButton: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.white, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 8, elevation: 4 },
   statusPill: { flexDirection: "row", alignItems: "center", gap: 7, maxWidth: "65%", paddingHorizontal: 14, height: 40, borderRadius: 20, backgroundColor: colors.white },
   statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.green },
