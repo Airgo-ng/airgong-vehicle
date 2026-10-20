@@ -176,8 +176,10 @@ export function ActiveTripMapScreen() {
         }
       };
 
-      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      await onLocation(current);
+      // Don't wait for a fresh fix before following the phone: on some Android phones it never comes
+      // indoors. A position from the last 2 minutes gets the map and directions going straight away.
+      const known = await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 }).catch(() => null);
+      if (known) await onLocation(known);
       if (!active) return;
       subscription = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.High, distanceInterval: 10, timeInterval: 5_000 },

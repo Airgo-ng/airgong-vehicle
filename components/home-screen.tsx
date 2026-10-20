@@ -1,4 +1,3 @@
-import * as Location from "expo-location";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
@@ -20,6 +19,7 @@ import {
 } from "../lib/driver-api";
 import { FareNegotiationCard } from "./fare-negotiation-card";
 import { Ionicons } from "../lib/icons";
+import { currentCoordinates } from "../lib/current-location";
 import { LiveRideRequestCard } from "./live-ride-request-card";
 import { RequestRadiusCard } from "./request-radius-card";
 import { colors, responsive, styles } from "./theme";
@@ -38,14 +38,6 @@ function onlineDuration(minutes: number) {
 // has the minimum balance.
 let switchedOffByDriver = false;
 
-async function currentCoordinates() {
-  const permission = await Location.requestForegroundPermissionsAsync();
-  if (permission.status !== Location.PermissionStatus.GRANTED) {
-    throw new Error("Precise location is required to show nearby ride requests.");
-  }
-  const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-  return { latitude: location.coords.latitude, longitude: location.coords.longitude };
-}
 
 export function HomeScreen() {
   const router = useRouter();
@@ -58,9 +50,12 @@ export function HomeScreen() {
   const [updatingAvailability, setUpdatingAvailability] = useState(false);
   const [error, setError] = useState("");
   const switchProgress = useRef(new Animated.Value(0)).current;
+  // The home screen refreshes every 10 seconds; never start a refresh while the last one is still running.
+  const loadingHome = useRef(false);
 
   const loadHome = useCallback(async (showLoader = false) => {
-    if (!token) return;
+    if (!token || loadingHome.current) return;
+    loadingHome.current = true;
     if (showLoader) setLoading(true);
     setError("");
     try {
@@ -82,8 +77,13 @@ export function HomeScreen() {
       }
       setDashboard(nextDashboard);
       if (nextDashboard.availability.isOnline) {
+        // Without a location right now, Airgo matches requests to the last position it has for you,
+        // the same one it used to notify you, so the requests you were told about still show.
+        const coordinates = await currentCoordinates().catch((reason) => {
+          setError(reason instanceof Error ? reason.message : "Could not get your location.");
+          return undefined;
+        });
         try {
-          const coordinates = await currentCoordinates();
           setRequests(await driverApi.availableRequests(token, coordinates));
         } catch (reason) {
           setRequests([]);
@@ -95,6 +95,7 @@ export function HomeScreen() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not load your dashboard.");
     } finally {
+      loadingHome.current = false;
       setLoading(false);
       setRefreshing(false);
     }
