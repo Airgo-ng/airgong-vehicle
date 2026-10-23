@@ -50,16 +50,12 @@
     },
     "extra": {
       "router": {},
-      "googleMapsEnabled": false,
-      "eas": {
-        "projectId": "c3412fb0-952c-4e39-a60a-c25d514947b4"
-      }
+      "googleMapsEnabled": false
     },
     "ios": {
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Airgo Drive uses your microphone for in-app calls with your customers."
       }
-    },
-    "owner": "viu2"
+    }
   }
 }
