@@ -420,4 +420,18 @@ export const driverApi = {
       `ride-requests/${encodeURIComponent(requestId)}/driver-offers/me`,
       { method: "DELETE", token },
     ),
+
+  /** Rate the customer (1–5 stars) once the trip has ended; rating again replaces the earlier stars. */
+  rateCustomer: (token: string, bookingId: string, score: number) =>
+    apiRequest<{ summary: { average: number; count: number } }>(
+      `bookings/${encodeURIComponent(bookingId)}/ratings`,
+      { method: "POST", token, body: { score } },
+    ),
+
+  /** The stars this driver already gave the customer on this trip, if any. */
+  myTripRating: (token: string, bookingId: string) =>
+    apiRequest<{ rating: { score: number } | null }>(
+      `bookings/${encodeURIComponent(bookingId)}/ratings/mine`,
+      { token },
+    ),
 };

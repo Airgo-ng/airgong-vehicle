@@ -1,7 +1,8 @@
 import { Ionicons } from "../lib/icons";
-import { Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { DriverBooking } from "../lib/driver-api";
+import { CustomerRating } from "./customer-rating";
 import { colors, styles } from "./theme";
 
 const COMMISSION_RATE = 0.11;
@@ -18,7 +19,11 @@ export function TripCompleteScreen({ onBack, trip }: { onBack?: () => void; trip
   const passenger = trip?.clientName?.split(/\s+/)[0] || "The passenger";
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.completeScreen, { paddingTop: insets.top + 48, paddingBottom: Math.max(24, insets.bottom + 16), justifyContent: "center", gap: 32 }]}>
+    // Scrolls on small phones now that the customer rating card is here too.
+    <ScrollView
+      style={{ flex: 1, backgroundColor: "#f7f8fa" }}
+      contentContainerStyle={[styles.completeScreen, { flex: undefined, flexGrow: 1, paddingTop: insets.top + 48, paddingBottom: Math.max(24, insets.bottom + 16), justifyContent: "center", gap: 32 }]}
+    >
       <View style={styles.completeContent}>
         <View style={styles.completeIcon}>
           <Ionicons name="checkmark" size={20} color={colors.green} />
@@ -41,10 +46,11 @@ export function TripCompleteScreen({ onBack, trip }: { onBack?: () => void; trip
             <Text style={styles.breakdownEarned}>{money(net)}</Text>
           </View>
         </View>
+        {trip?._id ? <CustomerRating bookingId={trip._id} name={passenger === "The passenger" ? "your passenger" : passenger} /> : null}
       </View>
       <TouchableOpacity style={styles.backRequestsButton} onPress={onBack}>
         <Text style={styles.arrivedText}>Back to requests</Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 }
