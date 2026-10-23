@@ -119,8 +119,8 @@ export function BusinessScreen() {
 
 function Progress() {
   return (
-    <View style={styles.progress} accessibilityLabel="Step 2 of 4">
-      {[0, 1, 2, 3].map((step) => (
+    <View style={styles.progress} accessibilityLabel="Step 2 of 3">
+      {[0, 1, 2].map((step) => (
         <View
           key={step}
           style={[styles.progressItem, step < 2 && styles.progressActive]}

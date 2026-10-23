@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "../context/auth-context";
 import { driverApi } from "../lib/driver-api";
 import { mediaUrl } from "../lib/media-url";
 import { pickProfilePhoto } from "../lib/profile-photo";
+import { DriverAvatar } from "./driver-avatar";
 import { FormField, FormNote, FormPage } from "./driver-form-ui";
 import { colors } from "./theme";
 
@@ -71,11 +72,7 @@ export function PersonalInfoScreen() {
   return (
     <FormPage title="Personal information" onBack={() => router.back()} action={() => void save()} actionLabel="Save changes" busy={saving} disabled={!driverId}>
       <View style={local.photoRow}>
-        {newPhoto?.uri || photoUrl ? (
-          <Image source={{ uri: newPhoto?.uri || photoUrl }} style={local.photo} accessibilityLabel="Your profile photo" />
-        ) : (
-          <View style={[local.photo, local.photoEmpty]}><Text style={local.initial}>{(name || "?").charAt(0).toUpperCase()}</Text></View>
-        )}
+        <DriverAvatar name={name} photo={newPhoto?.uri || photoUrl} style={local.photo} textStyle={local.initial} />
         <View style={local.photoCopy}>
           <Pressable accessibilityRole="button" onPress={() => void pickPhoto()}>
             <Text style={local.photoLink}>{photoUrl || newPhoto ? "Change photo" : "Add your photo"}</Text>
@@ -98,7 +95,6 @@ export function PersonalInfoScreen() {
 const local = StyleSheet.create({
   photoRow: { flexDirection: "row", alignItems: "center", gap: 16 },
   photo: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.line },
-  photoEmpty: { alignItems: "center", justifyContent: "center" },
   initial: { color: colors.ink, fontSize: 26, fontWeight: "600" },
   photoCopy: { flex: 1, gap: 4 },
   photoLink: { color: colors.navy, fontSize: 16, fontWeight: "600" },

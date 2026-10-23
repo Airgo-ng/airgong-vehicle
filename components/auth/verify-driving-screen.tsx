@@ -1,23 +1,70 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
 import { pickDocumentDataUrl } from "../../lib/document-data-url";
 import { Ionicons } from "../../lib/icons";
-import { pickProfilePhoto } from "../../lib/profile-photo";
+import { pickProfilePhoto, pickVehiclePhoto } from "../../lib/profile-photo";
+import { colors } from "../theme";
 
 const VALID_ID = "Valid ID";
 const DRIVERS_LICENCE = "Driver’s licence";
 
 export function VerifyDrivingScreen() {
   const router = useRouter();
-  const { registration, updateRegistration } = useAuth();
+  const { registration, submitRegistration, updateRegistration } = useAuth();
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const idUploaded = Boolean(registration.documents[VALID_ID]);
   const licenceUploaded = Boolean(registration.documents[DRIVERS_LICENCE]);
   const photoAdded = Boolean(registration.photo);
-  const canSubmit = photoAdded && idUploaded && licenceUploaded;
+  const vehiclePhotoAdded = Boolean(registration.vehiclePhoto);
+  const { vehicle } = registration;
+  const isRider = registration.business === "dispatch";
+  const vehicleWord = isRider ? "bike" : "car";
+  const missing = [
+    !photoAdded && "your photo",
+    !idUploaded && "a valid ID",
+    !licenceUploaded && "your driver’s licence",
+    !vehiclePhotoAdded && `a photo of your ${vehicleWord}`,
+    !vehicle.make.trim() && "the make and model",
+    !vehicle.colour.trim() && "the colour",
+    !vehicle.plate.trim() && "the registration number",
+  ].filter((item): item is string => Boolean(item));
+  const canSubmit = missing.length === 0;
+
+  const updateVehicle = (key: keyof typeof vehicle, value: string) =>
+    updateRegistration({ vehicle: { ...vehicle, [key]: value } });
+
+  // Airgo checks the car or bike; customers only ever see the driver's own photo, and confirm the
+  // vehicle's colour and type when it arrives.
+  const pickVehicle = async () => {
+    setError("");
+    try {
+      const photo = await pickVehiclePhoto();
+      if (photo) updateRegistration({ vehiclePhoto: photo.dataUrl });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not open your photos.");
+    }
+  };
+
+  const submit = async () => {
+    setError("");
+    if (!canSubmit) {
+      setError(`Add ${missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}` : missing[0]}.`);
+      return;
+    }
+    setLoading(true);
+    try {
+      await submitRegistration();
+      router.replace({ pathname: "/auth/review", params: { role: registration.business } });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to submit your application.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Customers see this photo when the driver bids and when they arrive.
   const pickPhoto = async () => {
@@ -58,17 +105,17 @@ export function VerifyDrivingScreen() {
         >
           <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
-        <View style={styles.progress} accessibilityLabel="Step 3 of 4">
-          {[0, 1, 2, 3].map((step) => (
+        <View style={styles.progress} accessibilityLabel="Step 3 of 3">
+          {[0, 1, 2].map((step) => (
             <View
               key={step}
-              style={[styles.progressItem, step < 3 && styles.progressActive]}
+              style={[styles.progressItem, styles.progressActive]}
             />
           ))}
         </View>
         <Text style={styles.title}>Verify your driving</Text>
         <Text style={styles.subtitle}>
-          Airgo checks every driver before you can take trips. Add your photo, ID and licence.
+          Airgo checks every {isRider ? "rider" : "driver"} before you can take {isRider ? "deliveries" : "trips"}. Add your photo, ID, licence and {vehicleWord} details.
         </Text>
         <View style={styles.cards}>
           <Pressable
@@ -107,17 +154,83 @@ export function VerifyDrivingScreen() {
             onPress={() => void pickDocument(DRIVERS_LICENCE)}
           />
         </View>
+        <Text style={styles.sectionTitle}>Your {vehicleWord}</Text>
+        <Text style={styles.sectionNote}>
+          Only Airgo sees this. Customers see your photo, and check your {vehicleWord}’s colour and number when you arrive.
+        </Text>
+        <View style={styles.cards}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={vehiclePhotoAdded ? `Change the photo of your ${vehicleWord}` : `Add a photo of your ${vehicleWord}`}
+            onPress={() => void pickVehicle()}
+            style={[styles.documentCard, vehiclePhotoAdded && styles.uploadedDocument]}
+          >
+            {vehiclePhotoAdded ? (
+              <Image source={{ uri: registration.vehiclePhoto }} style={styles.vehiclePhoto} accessibilityLabel={`Your ${vehicleWord}`} />
+            ) : (
+              <View style={styles.documentBox}>
+                <Ionicons name={isRider ? "motorbike-outline" : "car-outline"} size={20} color="#73736f" />
+              </View>
+            )}
+            <View style={styles.documentCopy}>
+              <Text style={styles.cardTitle}>{isRider ? "Bike photo" : "Car photo"}</Text>
+              <Text style={vehiclePhotoAdded ? styles.uploadedText : styles.cardSubtitle}>
+                {vehiclePhotoAdded ? "Added. Tap to change" : `The whole ${vehicleWord}, with the number plate showing`}
+              </Text>
+            </View>
+            {!vehiclePhotoAdded && <Text style={styles.uploadText}>Add</Text>}
+          </Pressable>
+        </View>
+        <View style={styles.fields}>
+          <Field
+            label="MAKE AND MODEL"
+            placeholder={isRider ? "e.g. Bajaj Boxer" : "e.g. Toyota Corolla"}
+            value={vehicle.make}
+            onChangeText={(value) => updateVehicle("make", value)}
+          />
+          <Field
+            label="COLOUR"
+            placeholder={isRider ? "e.g. Red" : "e.g. Silver"}
+            value={vehicle.colour}
+            onChangeText={(value) => updateVehicle("colour", value)}
+          />
+          <Field
+            label="REGISTRATION (PLATE) NUMBER"
+            placeholder="e.g. ABC 123 DE"
+            value={vehicle.plate}
+            onChangeText={(value) => updateVehicle("plate", value.toUpperCase())}
+            autoCapitalize="characters"
+          />
+        </View>
         {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
         <Pressable
           accessibilityRole="button"
-          disabled={!canSubmit}
-          style={[styles.submitButton, !canSubmit && styles.disabledButton]}
-          onPress={() => router.push("/auth/vehicle")}
+          accessibilityState={{ disabled: !canSubmit || loading, busy: loading }}
+          disabled={loading}
+          style={[styles.submitButton, (!canSubmit || loading) && styles.disabledButton]}
+          onPress={() => void submit()}
         >
-          <Text style={styles.submitText}>Submit for review</Text>
+          <Text style={styles.submitText}>{loading ? "Submitting…" : "Submit for review"}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function Field({
+  label,
+  ...props
+}: { label: string } & React.ComponentProps<typeof TextInput>) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        {...props}
+        placeholderTextColor={colors.placeholder}
+        style={styles.input}
+      />
+    </View>
   );
 }
 
@@ -184,8 +297,23 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
   },
   subtitle: { color: "#72726e", fontSize: 16, lineHeight: 25, marginTop: 20 },
-  cards: { gap: 20, marginTop: 36, marginBottom: 28 },
+  cards: { gap: 20, marginTop: 24, marginBottom: 28 },
   photo: { width: 44, height: 44, borderRadius: 22, marginRight: 10 },
+  vehiclePhoto: { width: 56, height: 42, borderRadius: 8, marginRight: 10 },
+  sectionTitle: { color: "#1f1f1f", fontSize: 22, fontWeight: "600", marginTop: 4 },
+  sectionNote: { color: "#72726e", fontSize: 14, lineHeight: 20, marginTop: 6 },
+  fields: { gap: 22, marginBottom: 28 },
+  field: { gap: 10 },
+  label: { color: "#8b8b86", fontSize: 14, fontWeight: "500" },
+  input: {
+    height: 56,
+    borderWidth: 2,
+    borderColor: "#deded9",
+    borderRadius: 18,
+    paddingHorizontal: 20,
+    color: "#202020",
+    fontSize: 16,
+  },
   documentCard: {
     minHeight: 70,
     borderWidth: 2,

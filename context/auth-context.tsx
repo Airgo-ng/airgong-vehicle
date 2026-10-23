@@ -41,6 +41,8 @@ export type RegistrationDraft = {
   phone: string;
   /** Face photo chosen at sign-up (data URL); customers see it on bids and trips. */
   photo: string;
+  /** Photo of the car or bike (data URL), for Airgo's checks only; customers never see it. */
+  vehiclePhoto: string;
   vehicle: { colour: string; make: string; plate: string };
 };
 
@@ -54,6 +56,7 @@ const emptyRegistration: RegistrationDraft = {
   password: "",
   phone: "",
   photo: "",
+  vehiclePhoto: "",
   vehicle: { colour: "", make: "", plate: "" },
 };
 
@@ -292,6 +295,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         roadworthinessDataUrl: registration.documents["Roadworthiness certificate"] || "",
         insuranceDataUrl: registration.documents["Vehicle insurance"] || "",
         profileImageDataUrl: registration.documents["Owner photo"] || registration.photo || "",
+        vehiclePhotoDataUrl: isCarHire ? "" : registration.vehiclePhoto || "",
         vehicle: registration.vehicle,
         app: "vehicle",
     };

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
   ActivityIndicator,
@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { useAuth } from "../context/auth-context";
+import { DriverAvatar } from "./driver-avatar";
 import { driverApi, type HireJob, type HireSchedule } from "../lib/driver-api";
 import { Ionicons } from "../lib/icons";
 import { mediaUrl } from "../lib/media-url";
@@ -104,6 +105,13 @@ export function HireDriverScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [driverPhoto, setDriverPhoto] = useState("");
+
+  // The driver's own photo for the header (initials until it loads, or if they have none).
+  useEffect(() => {
+    if (!token) return;
+    driverApi.profile(token).then(({ driver }) => setDriverPhoto(driver.profileImageUrl || "")).catch(() => undefined);
+  }, [token]);
 
   const load = useCallback(async (refresh = false) => {
     if (!token) return;
@@ -121,7 +129,6 @@ export function HireDriverScreen() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const displayName = user?.name || "Driver";
-  const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const car = schedule?.car;
   const jobs = tab === "upcoming" ? schedule?.upcoming ?? [] : schedule?.past ?? [];
   const photo = mediaUrl(car?.photo);
@@ -135,7 +142,7 @@ export function HireDriverScreen() {
             <Text style={local.badge}>CAR HIRE DRIVER</Text>
           </View>
           <View style={styles.profileRow}>
-            <View style={[styles.avatar, local.avatar]}><Text style={local.initials}>{initials || "A"}</Text></View>
+            <DriverAvatar name={displayName} photo={driverPhoto} style={[styles.avatar, local.avatar]} textStyle={local.initials} />
             <View style={styles.profileCopy}>
               <Text style={styles.name}>{displayName}</Text>
               <Text numberOfLines={1} style={styles.vehicle}>{car ? [car.name, car.type, car.plate].filter(Boolean).join(" · ") : "Loading your car…"}</Text>

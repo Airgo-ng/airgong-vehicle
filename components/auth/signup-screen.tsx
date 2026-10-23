@@ -13,7 +13,7 @@ import { Ionicons } from "../../lib/icons";
 import { colors } from "../theme";
 import { useAuth } from "../../context/auth-context";
 
-const steps = [0, 1, 2, 3, 4];
+const steps = [0, 1, 2];
 
 export function SignupScreen() {
   const router = useRouter();
@@ -55,7 +55,7 @@ export function SignupScreen() {
         >
           <Ionicons name="arrow-back" size={29} color="#202020" />
         </Pressable>
-        <View style={styles.progress} accessibilityLabel="Step 1 of 5">
+        <View style={styles.progress} accessibilityLabel="Step 1 of 3">
           {steps.map((step) => (
             <View
               key={step}

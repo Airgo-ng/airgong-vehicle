@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { useAuth } from "../context/auth-context";
+import { DriverAvatar } from "./driver-avatar";
 import {
   driverApi,
   type PrepaidWallet,
@@ -40,6 +41,7 @@ export function WalletScreen() {
   const { token, user } = useAuth();
   const [wallet, setWallet] = useState<PrepaidWallet | null>(null);
   const [name, setName] = useState(user?.name || "Driver");
+  const [photo, setPhoto] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -55,6 +57,7 @@ export function WalletScreen() {
       ]);
       setWallet(nextWallet.driverWallet || null);
       if (profile?.driver.name) setName(profile.driver.name);
+      if (profile) setPhoto(profile.driver.profileImageUrl || "");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not load your wallet.");
     } finally {
@@ -72,7 +75,6 @@ export function WalletScreen() {
   const ratePercent = Math.round((wallet?.commissionRate ?? 0.11) * 100);
   const isInactive = balance <= minimum;
   const firstName = name.split(/\s+/)[0] || "Driver";
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const transactions = wallet?.transactions || [];
 
   return (
@@ -83,7 +85,7 @@ export function WalletScreen() {
           <Text style={styles.walletLogoAccent}>ng</Text> wallet
         </Text>
         <View style={styles.profilePill}>
-          <View style={[styles.profilePhoto, local.profilePhoto]}><Text style={local.initials}>{initials || "A"}</Text></View>
+          <DriverAvatar name={name} photo={photo} size={96} style={[styles.profilePhoto, local.profilePhoto]} textStyle={local.initials} />
           <Text numberOfLines={1} style={styles.profileName}>{firstName}</Text>
         </View>
       </View>

@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useAuth } from "../context/auth-context";
+import { DriverAvatar } from "./driver-avatar";
 import {
   driverApi,
   type AvailableRideRequest,
@@ -165,7 +166,6 @@ export function HomeScreen() {
   const prepaid = dashboard.driverWallet;
   const lowBalance = Boolean(prepaid && prepaid.balance <= prepaid.minimumOnlineBalance);
   const displayName = dashboard.driver.name || user?.name || "Driver";
-  const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const vehicleDescription = dashboard.vehicle
     ? [dashboard.vehicle.name, dashboard.vehicle.type, dashboard.vehicle.vehicleNumber].filter(Boolean).join(" · ")
     : dashboard.registeredVehicle
@@ -185,7 +185,7 @@ export function HomeScreen() {
             <View style={local.live}><View style={local.liveDot} /><Text style={local.liveText}>LIVE</Text></View>
           </View>
           <View style={styles.profileRow}>
-            <View style={[styles.avatar, local.avatar]}><Text style={local.initials}>{initials || "A"}</Text></View>
+            <DriverAvatar name={displayName} photo={dashboard.driver.profileImageUrl} style={[styles.avatar, local.avatar]} textStyle={local.initials} />
             <View style={styles.profileCopy}><Text style={styles.name}>{displayName}</Text><Text numberOfLines={1} style={styles.vehicle}>{vehicleDescription}</Text></View>
             <View style={styles.rating}><Ionicons name="star" size={14} color={colors.yellow} /><Text style={styles.ratingText}>{dashboard.rating.average ?? "New"}</Text></View>
           </View>

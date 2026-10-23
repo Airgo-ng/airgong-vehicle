@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { useAuth } from "../context/auth-context";
+import { DriverAvatar } from "./driver-avatar";
 import {
   driverApi,
   type DriverProfile,
@@ -104,7 +105,6 @@ export function AccountScreen() {
   const vehicle = profile?.vehicle;
   const registeredVehicle = profile?.registeredVehicle;
   const name = driver?.name || user?.name || "Airgo driver";
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
   const vehicleName = vehicle ? [vehicle.name, vehicle.type].filter(Boolean).join(" · ") : "No vehicle assigned";
   const photoCount = vehicle ? new Set([vehicle.image, ...(vehicle.images || [])].filter(Boolean)).size : 0;
   const rating = profile?.rating.average;
@@ -122,7 +122,7 @@ export function AccountScreen() {
       <Text style={styles.accountTitle}>Account</Text>
       {error ? <View style={local.error}><Ionicons name="alert-circle-outline" size={18} color="#b42318" /><Text style={local.errorText}>{error}</Text></View> : null}
       <View style={styles.driverCard}>
-        <View style={[styles.driverAvatar, local.avatar]}><Text style={local.initials}>{initials || "A"}</Text></View>
+        <DriverAvatar name={name} photo={driver?.profileImageUrl} style={[styles.driverAvatar, local.avatar]} textStyle={local.initials} />
         <View style={local.driverCopy}>
           <Text style={styles.driverName}>{name}</Text>
           <Text style={styles.driverPhone}>{driver?.phoneNumber || driver?.email || user?.email}</Text>
