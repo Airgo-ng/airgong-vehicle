@@ -1,4 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
+import { markPendingPick } from "./registration-draft";
 import { shrinkPhoto } from "./shrink-photo";
 
 export type PickedPhoto = { uri: string; dataUrl: string };
@@ -12,9 +13,11 @@ const MAX_BASE64_LENGTH = 6_500_000; // about 5 MB of image
 export async function pickProfilePhoto(): Promise<PickedPhoto | null> {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) throw new Error("Allow photo access in Settings to add your photo.");
+  // Remembered in case Android closes the app while the gallery is open (see recoverPendingPick).
+  markPendingPick("photo");
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.5, base64: true,
-  });
+  }).finally(() => markPendingPick(null));
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
   // A face photo only needs to be clear on a phone screen; keep it small so sign-up uploads quickly.
@@ -34,9 +37,11 @@ export async function pickProfilePhoto(): Promise<PickedPhoto | null> {
 export async function pickVehiclePhoto(): Promise<PickedPhoto | null> {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) throw new Error("Allow photo access in Settings to add your vehicle photo.");
+  // Remembered in case Android closes the app while the gallery is open (see recoverPendingPick).
+  markPendingPick("vehicle");
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"], allowsEditing: true, aspect: [4, 3], quality: 0.5, base64: true,
-  });
+  }).finally(() => markPendingPick(null));
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
   const smaller = await shrinkPhoto(asset.uri, 1600).catch(() => null);

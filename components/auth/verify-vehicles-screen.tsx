@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
 import { pickDocumentDataUrl } from "../../lib/document-data-url";
+import { chooseDocumentSource, pickDocumentPhoto, recoverPendingPick } from "../../lib/registration-picks";
 import { Ionicons } from "../../lib/icons";
 
 type DocumentItem = { title: string; description: string; icon: string };
@@ -44,14 +45,30 @@ const documents: DocumentItem[] = [
 export function VerifyVehiclesScreen() {
   const router = useRouter();
   const { role } = useLocalSearchParams<{ role?: string }>();
-  const { registration, submitRegistration, updateRegistration } = useAuth();
+  const { draftReady, registration, submitRegistration, updateRegistration } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // If Android closed the app while a photo was being chosen, add that photo now.
+  const [recovered, setRecovered] = useState(false);
+  useEffect(() => {
+    if (!draftReady || recovered) return;
+    setRecovered(true);
+    void recoverPendingPick().then((picked) => {
+      if (picked?.slot.startsWith("doc:")) {
+        updateRegistration({ documents: { ...registration.documents, [picked.slot.slice(4)]: picked.dataUrl } });
+      }
+    });
+  }, [draftReady, recovered, registration.documents, updateRegistration]);
 
   const pickDocument = async (title: string) => {
     setError("");
     try {
-      const dataUrl = await pickDocumentDataUrl();
+      // A photo from the gallery, or a file such as a PDF. (Photos are the safer choice: some phones
+      // close the app while the file manager is open.)
+      const source = await chooseDocumentSource(title);
+      if (!source) return;
+      const dataUrl = source === "photo" ? await pickDocumentPhoto(title) : await pickDocumentDataUrl();
       if (!dataUrl) return;
       updateRegistration({
         documents: { ...registration.documents, [title]: dataUrl },

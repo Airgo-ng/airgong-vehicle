@@ -6,11 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { Platform } from "react-native";
 import { ApiError, apiRequest, NetworkError, TimeoutError } from "../lib/api-client";
 import { unregisterVehiclePushToken } from "../lib/notifications";
+import { clearDraft, loadDraft, saveDraft } from "../lib/registration-draft";
 
 const SESSION_KEY = "airgo-vehicle-auth-session";
 
@@ -138,6 +140,10 @@ type AuthContextValue = {
   resetRegistration: () => void;
   status: AuthStatus;
   submitRegistration: () => Promise<RegisterResponse>;
+  /** An unfinished sign-up was found on the phone (e.g. Android closed the app during it). */
+  hasSavedDraft: boolean;
+  /** True once any saved sign-up has been read back (screens wait for it before adding to it). */
+  draftReady: boolean;
   token: string | null;
   updateRegistration: (patch: Partial<RegistrationDraft>) => void;
   user: VehicleUser | null;
@@ -225,6 +231,12 @@ async function deleteSession() {
   } catch {}
 }
 
+/** Whether a sign-up has anything worth keeping (or bringing back). */
+export function hasDraftContent(draft: Partial<RegistrationDraft>) {
+  return Boolean(draft.name?.trim() || draft.email?.trim() || draft.phone?.trim() || draft.photo
+    || Object.keys(draft.documents || {}).length);
+}
+
 export function dashboardFor(user: VehicleUser) {
   if (user.role === "partner") return "/car-hire";
   return user.isApproved ? "/(tabs)" : "/auth/review";
@@ -236,6 +248,31 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [token, setToken] = useState<string | null>(null);
   const [registration, setRegistration] =
     useState<RegistrationDraft>(emptyRegistration);
+  const [hasSavedDraft, setHasSavedDraft] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  // The draft is saved only after the saved one was read, and not again once it has been submitted.
+  const draftLoaded = useRef(false);
+  const draftSubmitted = useRef(false);
+
+  // Bring back an unfinished sign-up (Android may have closed the app while a picker was open).
+  useEffect(() => {
+    void loadDraft<RegistrationDraft>().then((saved) => {
+      if (saved && hasDraftContent(saved)) {
+        setRegistration((current) => (hasDraftContent(current) ? current : { ...emptyRegistration, ...saved }));
+        setHasSavedDraft(true);
+      }
+    }).finally(() => { draftLoaded.current = true; setDraftReady(true); });
+  }, []);
+
+  // Keep the sign-up saved on the phone while it is being filled in.
+  useEffect(() => {
+    if (!draftLoaded.current || draftSubmitted.current) return;
+    const timer = setTimeout(() => {
+      if (hasDraftContent(registration)) void saveDraft(registration);
+      else void clearDraft();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [registration]);
 
   const clearSession = useCallback(async () => {
     await unregisterVehiclePushToken(token);
@@ -301,6 +338,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return currentUser;
   }, []);
 
+  // Once the application is sent, the saved copy on the phone is no longer needed.
+  const finishDraft = () => {
+    draftSubmitted.current = true;
+    setHasSavedDraft(false);
+    void clearDraft();
+  };
+
   const submitRegistration = useCallback(async () => {
     const isCarHire = registration.business === "car-hire";
     // Ride drivers, dispatch riders and car-hire owners all sign in with their own email and password.
@@ -335,6 +379,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         method: "POST",
         body: registrationBody,
       });
+      finishDraft();
       return { ...created, needsEmailVerification: true };
     } catch (error) {
       const payload = error instanceof ApiError && error.data && typeof error.data === "object"
@@ -385,6 +430,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         token: authenticated.token,
         body: { ...registrationBody, role: enrollmentRole },
       });
+      finishDraft();
       return {
         message: enrolled.message,
         role: enrollmentRole,
@@ -404,15 +450,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const updateRegistration = useCallback(
-    (patch: Partial<RegistrationDraft>) =>
-      setRegistration((current) => ({ ...current, ...patch })),
+    (patch: Partial<RegistrationDraft>) => {
+      draftSubmitted.current = false;
+      setRegistration((current) => ({ ...current, ...patch }));
+    },
     [],
   );
 
-  const resetRegistration = useCallback(
-    () => setRegistration(emptyRegistration),
-    [],
-  );
+  const resetRegistration = useCallback(() => {
+    setHasSavedDraft(false);
+    void clearDraft();
+    setRegistration(emptyRegistration);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -423,6 +472,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       resetRegistration,
       status,
       submitRegistration,
+      hasSavedDraft,
+      draftReady,
       token,
       updateRegistration,
       user,
@@ -435,6 +486,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       resetRegistration,
       status,
       submitRegistration,
+      hasSavedDraft,
+      draftReady,
       token,
       updateRegistration,
       user,

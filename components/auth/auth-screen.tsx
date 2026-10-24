@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
+import { hasDraftContent, useAuth, type RegistrationDraft } from "../../context/auth-context";
 
 const benefits = [
   {
@@ -22,8 +23,22 @@ const benefits = [
   },
 ];
 
+/** Where to pick up an unfinished sign-up: the first step that still needs something. */
+function resumeRoute(draft: RegistrationDraft) {
+  const accountDone = Boolean(draft.name.trim() && draft.phone.trim() && draft.city.trim() && draft.email.trim()
+    && draft.password.length >= 8 && draft.password === draft.confirmation);
+  if (!accountDone) return "/auth/signup" as const;
+  if (draft.business === "car-hire") return { pathname: "/auth/verify-vehicles" as const, params: { role: "car-hire" } };
+  const started = Boolean(draft.photo || draft.vehiclePhoto || Object.keys(draft.documents).length || draft.vehicle.make.trim());
+  return started ? ("/auth/verify-driving" as const) : ("/auth/role" as const);
+}
+
 export function AuthScreen() {
   const router = useRouter();
+  const { hasSavedDraft, registration, resetRegistration } = useAuth();
+  // Android sometimes closes the app while a file or photo is being chosen; the sign-up is kept.
+  const canResume = hasSavedDraft && hasDraftContent(registration);
+  const savedDocuments = Object.keys(registration.documents).length + (registration.photo ? 1 : 0) + (registration.vehiclePhoto ? 1 : 0);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -52,6 +67,21 @@ export function AuthScreen() {
               </View>
             ))}
           </View>
+          {canResume ? (
+            <View style={styles.resume}>
+              <Text style={styles.resumeTitle}>Finish your sign-up</Text>
+              <Text style={styles.resumeText}>
+                {registration.name.trim() ? `${registration.name.trim().split(/\s+/)[0]}, your` : "Your"} details
+                {savedDocuments ? ` and ${savedDocuments} upload${savedDocuments === 1 ? "" : "s"}` : ""} are saved on this phone. Carry on where you stopped.
+              </Text>
+              <Pressable accessibilityRole="button" style={styles.resumeButton} onPress={() => router.push(resumeRoute(registration))}>
+                <Text style={styles.primaryText}>Continue sign-up</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={resetRegistration} hitSlop={8}>
+                <Text style={styles.resumeAgain}>Start again</Text>
+              </Pressable>
+            </View>
+          ) : null}
           <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
@@ -133,6 +163,11 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   actions: { marginTop: 50, gap: 20 },
+  resume: { marginTop: 32, padding: 20, borderRadius: 20, borderWidth: 2, borderColor: "#f2d9a3", backgroundColor: "#fffaf0", gap: 10 },
+  resumeTitle: { color: "#1f1f1f", fontSize: 18, fontWeight: "600" },
+  resumeText: { color: "#5f5f5b", fontSize: 14, lineHeight: 20 },
+  resumeButton: { minHeight: 56, borderRadius: 16, backgroundColor: "#ffb619", alignItems: "center", justifyContent: "center", marginTop: 4 },
+  resumeAgain: { color: "#080891", fontSize: 15, fontWeight: "600", textAlign: "center" },
   primaryButton: {
     minHeight: 70,
     borderRadius: 17,

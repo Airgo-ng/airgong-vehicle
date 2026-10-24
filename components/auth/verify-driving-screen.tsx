@@ -1,9 +1,10 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
 import { pickDocumentDataUrl } from "../../lib/document-data-url";
+import { chooseDocumentSource, pickDocumentPhoto, recoverPendingPick } from "../../lib/registration-picks";
 import { Ionicons } from "../../lib/icons";
 import { pickProfilePhoto, pickVehiclePhoto } from "../../lib/profile-photo";
 import { colors } from "../theme";
@@ -13,11 +14,26 @@ const DRIVERS_LICENCE = "Driver’s licence";
 
 export function VerifyDrivingScreen() {
   const router = useRouter();
-  const { registration, submitRegistration, updateRegistration } = useAuth();
+  const { draftReady, registration, submitRegistration, updateRegistration } = useAuth();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const idUploaded = Boolean(registration.documents[VALID_ID]);
   const licenceUploaded = Boolean(registration.documents[DRIVERS_LICENCE]);
+
+  // If Android closed the app while a photo was being chosen, add that photo now.
+  const [recovered, setRecovered] = useState(false);
+  useEffect(() => {
+    if (!draftReady || recovered) return;
+    setRecovered(true);
+    void recoverPendingPick().then((picked) => {
+      if (!picked) return;
+      if (picked.slot === "photo") updateRegistration({ photo: picked.dataUrl });
+      else if (picked.slot === "vehicle") updateRegistration({ vehiclePhoto: picked.dataUrl });
+      else if (picked.slot.startsWith("doc:")) {
+        updateRegistration({ documents: { ...registration.documents, [picked.slot.slice(4)]: picked.dataUrl } });
+      }
+    });
+  }, [draftReady, recovered, registration.documents, updateRegistration]);
   const photoAdded = Boolean(registration.photo);
   const vehiclePhotoAdded = Boolean(registration.vehiclePhoto);
   const { vehicle } = registration;
@@ -80,7 +96,11 @@ export function VerifyDrivingScreen() {
   const pickDocument = async (title: string) => {
     setError("");
     try {
-      const dataUrl = await pickDocumentDataUrl();
+      // A photo from the gallery, or a file such as a PDF. (Photos are the safer choice: some phones
+      // close the app while the file manager is open.)
+      const source = await chooseDocumentSource(title);
+      if (!source) return;
+      const dataUrl = source === "photo" ? await pickDocumentPhoto(title) : await pickDocumentDataUrl();
       if (!dataUrl) return;
       updateRegistration({
         documents: { ...registration.documents, [title]: dataUrl },
