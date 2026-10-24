@@ -12,6 +12,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "../../lib/icons";
 import { colors } from "../theme";
 import { dashboardFor, useAuth } from "../../context/auth-context";
+import { ApiError } from "../../lib/api-client";
+import { EmailVerificationCard } from "./email-verification-card";
 
 export function LoginScreen() {
   const router = useRouter();
@@ -22,10 +24,13 @@ export function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // Set when sign-in was refused because the email is not confirmed yet.
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
 
   const submit = async () => {
     setError("");
     setNotice("");
+    setUnverifiedEmail("");
     if (!email.includes("@") || !email.includes(".")) {
       setError("Enter a valid email address.");
       return;
@@ -39,7 +44,14 @@ export function LoginScreen() {
       const user = await login(email.trim().toLowerCase(), password);
       router.replace(dashboardFor(user));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to sign in.");
+      const data = reason instanceof ApiError && reason.data && typeof reason.data === "object"
+        ? reason.data as { code?: string; email?: string } : undefined;
+      if (reason instanceof ApiError && reason.status === 403
+        && (data?.code === "EMAIL_NOT_VERIFIED" || /verify your email/i.test(reason.message))) {
+        setUnverifiedEmail(data?.email || email.trim().toLowerCase());
+      } else {
+        setError(reason instanceof Error ? reason.message : "Unable to sign in.");
+      }
     } finally {
       setLoading(false);
     }
@@ -91,7 +103,7 @@ export function LoginScreen() {
             keyboardType="email-address"
             active
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(value) => { setEmail(value); setUnverifiedEmail(""); }}
           />
           <Field
             label="PASSWORD"
@@ -110,6 +122,13 @@ export function LoginScreen() {
           </Text>
         ) : null}
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        {unverifiedEmail ? (
+          <EmailVerificationCard
+            email={unverifiedEmail}
+            intro="Your email address isn't confirmed yet, so you can't sign in."
+            doneText="Email confirmed. Tap Sign in again."
+          />
+        ) : null}
         <Pressable
           accessibilityRole="button"
           onPress={forgotPassword}

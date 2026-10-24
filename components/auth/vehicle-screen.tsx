@@ -27,10 +27,10 @@ export default function VehicleScreen() {
     }
     setLoading(true);
     try {
-      await submitRegistration();
+      const result = await submitRegistration();
       router.replace({
         pathname: "/auth/review",
-        params: { role: registration.business },
+        params: { role: registration.business, ...(result.needsEmailVerification ? { verify: "1" } : {}) },
       });
     } catch (reason) {
       setError(

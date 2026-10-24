@@ -120,7 +120,13 @@ type ProfileResponse = {
   };
 };
 
-type RegisterResponse = { message: string; role: string; userId: string };
+type RegisterResponse = {
+  message: string;
+  role: string;
+  userId: string;
+  /** A new account: they must confirm their email (from the email we just sent) before signing in. */
+  needsEmailVerification?: boolean;
+};
 type EnrollmentResponse = { message: string; membership: { app: string; role: string; status: string } };
 type MessageResponse = { message: string };
 
@@ -325,10 +331,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
         app: "vehicle",
     };
     try {
-      return await sendApplication<RegisterResponse>("auth/register", {
+      const created = await sendApplication<RegisterResponse>("auth/register", {
         method: "POST",
         body: registrationBody,
       });
+      return { ...created, needsEmailVerification: true };
     } catch (error) {
       const payload = error instanceof ApiError && error.data && typeof error.data === "object"
         ? error.data as { code?: string }
@@ -382,6 +389,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         message: enrolled.message,
         role: enrollmentRole,
         userId: authenticated.userId || authenticated.id || "",
+        // An existing Airgo account has already confirmed its email.
+        needsEmailVerification: false,
       };
     }
   }, [registration]);

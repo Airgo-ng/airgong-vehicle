@@ -1,25 +1,45 @@
-import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/auth-context";
 import { Ionicons } from "../../lib/icons";
+import { EmailVerificationCard } from "./email-verification-card";
 
 export default function ReviewScreen() {
   const router = useRouter();
-  const { logout, user } = useAuth();
+  const { logout, user, registration } = useAuth();
+  const { verify } = useLocalSearchParams<{ verify?: string }>();
+  // A new account has to confirm its email before it can sign in (shown right after submitting).
+  const email = registration.email.trim().toLowerCase();
+  const askToVerify = !user && verify === "1" && Boolean(email);
+  const [emailConfirmed, setEmailConfirmed] = useState(false);
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.page}>
+      <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.icon}>
           <Ionicons name="refresh" size={48} color="#c98900" />
         </View>
         <Text style={styles.title}>We are reviewing your details</Text>
         <Text style={styles.subtitle}>
-          Your vehicle profile and documents have been submitted. Sign in later to check whether your access has been approved.
+          {askToVerify
+            ? "Your vehicle profile and documents have been submitted. Confirm your email now, then sign in later to check whether your access has been approved."
+            : "Your vehicle profile and documents have been submitted. Sign in later to check whether your access has been approved."}
         </Text>
+        {askToVerify ? <EmailVerificationCard email={email} onVerified={() => setEmailConfirmed(true)} /> : null}
         <View style={styles.statusCard}>
           <Status color="#1d9160" label="Details received" />
           <View style={styles.divider} />
+          {askToVerify ? (
+            <>
+              <Status
+                color={emailConfirmed ? "#1d9160" : "#d08c00"}
+                label="Email confirmed"
+                detail={emailConfirmed ? undefined : "Check your inbox"}
+              />
+              <View style={styles.divider} />
+            </>
+          ) : null}
           <Status
             color="#d08c00"
             label="Documents checked"
@@ -48,7 +68,7 @@ export default function ReviewScreen() {
             </Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -73,7 +93,7 @@ function Status({
 }
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#f8f9fb" },
-  page: { flex: 1, paddingHorizontal: 32, paddingTop: 40, paddingBottom: 56 },
+  page: { flexGrow: 1, paddingHorizontal: 32, paddingTop: 40, paddingBottom: 56 },
   icon: {
     width: 40,
     height: 40,

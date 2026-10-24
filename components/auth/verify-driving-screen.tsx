@@ -57,8 +57,8 @@ export function VerifyDrivingScreen() {
     }
     setLoading(true);
     try {
-      await submitRegistration();
-      router.replace({ pathname: "/auth/review", params: { role: registration.business } });
+      const result = await submitRegistration();
+      router.replace({ pathname: "/auth/review", params: { role: registration.business, ...(result.needsEmailVerification ? { verify: "1" } : {}) } });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to submit your application.");
     } finally {

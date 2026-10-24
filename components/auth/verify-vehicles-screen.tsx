@@ -73,10 +73,10 @@ export function VerifyVehiclesScreen() {
     }
     setLoading(true);
     try {
-      await submitRegistration();
+      const result = await submitRegistration();
       router.replace({
         pathname: "/auth/review",
-        params: { role: role ?? "car-hire" },
+        params: { role: role ?? "car-hire", ...(result.needsEmailVerification ? { verify: "1" } : {}) },
       });
     } catch (reason) {
       setError(
