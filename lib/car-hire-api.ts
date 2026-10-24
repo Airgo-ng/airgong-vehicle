@@ -10,6 +10,8 @@ export type HireBooking = {
   deliveryAddress?: string;
   pickupAddress?: string;
   destinationAddress?: string;
+  /** Extra places the customer wants to go between pickup and destination, in order. */
+  stops?: string[];
   checkIn: string;
   checkOut: string;
   guests?: number;
@@ -21,6 +23,8 @@ export type HireBooking = {
   offeredPrice?: string;
   counterPrice?: string;
   travelScope?: string;
+  rentalType?: string;
+  fuelPlan?: string;
   durationUnit?: "hour" | "day";
   durationValue?: number;
   createdAt: string;
@@ -34,6 +38,8 @@ export type HireRequest = {
   subtitle: string;
   customer: string;
   pickup: string;
+  /** Stops between pickup and destination, in the order the customer gave them. */
+  stops: string[];
   destination: string;
   checkIn: string;
   checkOut: string;
@@ -160,9 +166,15 @@ function toCar(car: BackendCar, bookings: HireBooking[]): HireCar {
   };
 }
 
+/** The stops a customer added, cleaned up (empty entries dropped). */
+export function hireStops(booking: Pick<HireBooking, "stops">) {
+  return (Array.isArray(booking.stops) ? booking.stops : []).map((stop) => String(stop || "").trim()).filter(Boolean);
+}
+
 function toRequest(booking: HireBooking): HireRequest {
   const pickup = booking.pickupAddress || booking.deliveryAddress || "Pickup not provided";
   const destination = booking.destinationAddress || "Destination not provided";
+  const stops = hireStops(booking);
   const offered = numberValue(booking.offeredPrice);
   const counter = numberValue(booking.counterPrice);
   const total = numberValue(booking.totalPrice);
@@ -172,9 +184,10 @@ function toRequest(booking: HireBooking): HireRequest {
     id: booking._id,
     carId: booking.itemId,
     title: booking.itemName || "Car hire request",
-    subtitle: `${pickup} to ${destination}`,
+    subtitle: `${pickup} to ${destination}${stops.length ? ` · ${stops.length} stop${stops.length > 1 ? "s" : ""}` : ""}`,
     customer: booking.clientName || "Airgo customer",
     pickup,
+    stops,
     destination,
     checkIn: booking.checkIn,
     checkOut: booking.checkOut,

@@ -1,5 +1,20 @@
 import { API_URL } from "./env";
 
+/**
+ * A plain-text error from the server is shown as it is. A web page (for example the server's
+ * "Cannot POST …" page when a feature isn't live yet) is never shown to people.
+ */
+function readableText(payload: string, status: number) {
+  const text = payload.trim();
+  if (!text) return "";
+  if (/^<|<html|<!doctype/i.test(text) || text.length > 300) {
+    if (status === 404) return "This isn't available yet. Please try again later.";
+    if (status >= 500) return "Airgo is having a problem right now. Please try again shortly.";
+    return "";
+  }
+  return text;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -66,7 +81,7 @@ export async function apiRequest<T>(
         response.status,
         errorPayload?.message ||
           errorPayload?.error ||
-          (typeof payload === "string" && payload) ||
+          (typeof payload === "string" && readableText(payload, response.status)) ||
           "The request could not be completed.",
         payload,
       );

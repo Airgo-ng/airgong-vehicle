@@ -141,7 +141,15 @@ export function HireRequestsScreen() {
               )}
 
               <Route icon="locate-outline" label="PICKUP" value={request.pickup} />
+              {request.stops.map((stop, stopIndex) => (
+                <Route key={`${stopIndex}-${stop}`} icon="ellipse-outline" label={`STOP ${stopIndex + 1}`} value={stop} />
+              ))}
               <Route icon="location-outline" label="DROP-OFF" value={request.destination} />
+              {request.stops.length ? (
+                <Text style={local.stopsNote}>
+                  The customer added {request.stops.length} stop{request.stops.length > 1 ? "s" : ""}. Include them in your price.
+                </Text>
+              ) : null}
               <View style={local.details}>
                 {request.durationUnit === "hour" ? (
                   <>
@@ -264,6 +272,7 @@ const local = StyleSheet.create({
   route: { flexDirection: "row", alignItems: "flex-start", gap: 11, marginBottom: 13 },
   routeLabel: { color: colors.muted, fontSize: 10, letterSpacing: 0.7 },
   routeValue: { marginTop: 3, color: colors.ink, lineHeight: 20 },
+  stopsNote: { marginTop: -4, marginBottom: 12, marginLeft: 31, color: "#92400e", fontSize: 12, lineHeight: 17 },
   details: { flexDirection: "row", gap: 8, marginTop: 5 },
   info: { flex: 1, padding: 10, borderRadius: 10, backgroundColor: "#f7f7f5" },
   infoLabel: { color: colors.muted, fontSize: 10 },
