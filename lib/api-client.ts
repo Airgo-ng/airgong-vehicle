@@ -11,6 +11,16 @@ export class ApiError extends Error {
   }
 }
 
+/** The phone could not reach the server at all (no connection, or the connection dropped). */
+export class NetworkError extends Error {
+  name = "NetworkError";
+}
+
+/** The server did not answer in time. */
+export class TimeoutError extends Error {
+  name = "TimeoutError";
+}
+
 type RequestOptions = {
   body?: unknown;
   method?: "GET" | "POST" | "PUT" | "DELETE";
@@ -66,9 +76,9 @@ export async function apiRequest<T>(
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("The request timed out. Please try again.");
+      throw new TimeoutError("The request timed out. Please try again.");
     }
-    throw new Error(
+    throw new NetworkError(
       "Unable to reach Airgo. Check your connection and try again.",
     );
   } finally {

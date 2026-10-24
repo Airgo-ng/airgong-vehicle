@@ -1,4 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
+import { shrinkPhoto } from "./shrink-photo";
 
 export type PickedPhoto = { uri: string; dataUrl: string };
 
@@ -16,6 +17,9 @@ export async function pickProfilePhoto(): Promise<PickedPhoto | null> {
   });
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
+  // A face photo only needs to be clear on a phone screen; keep it small so sign-up uploads quickly.
+  const smaller = await shrinkPhoto(asset.uri, 1080).catch(() => null);
+  if (smaller) return { uri: asset.uri, dataUrl: smaller };
   if (!asset.base64) throw new Error("That photo could not be read. Choose another one.");
   const base64 = asset.base64.replace(/\s+/g, "");
   if (base64.length > MAX_BASE64_LENGTH) throw new Error("That photo is too large. Choose a smaller one.");
@@ -35,6 +39,8 @@ export async function pickVehiclePhoto(): Promise<PickedPhoto | null> {
   });
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
+  const smaller = await shrinkPhoto(asset.uri, 1600).catch(() => null);
+  if (smaller) return { uri: asset.uri, dataUrl: smaller };
   if (!asset.base64) throw new Error("That photo could not be read. Choose another one.");
   const base64 = asset.base64.replace(/\s+/g, "");
   if (base64.length > MAX_BASE64_LENGTH) throw new Error("That photo is too large. Choose a smaller one.");

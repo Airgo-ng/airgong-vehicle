@@ -1,6 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { Platform } from "react-native";
+import { shrinkPhoto } from "./shrink-photo";
 
 const MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
 const PICKER_MIME_TYPES = ["image/*", "application/pdf"];
@@ -63,8 +64,13 @@ export async function pickDocumentDataUrl(): Promise<string | null> {
   if (result.canceled) return null;
   const asset = result.assets[0];
   if (!asset) throw new Error("No document was selected.");
-  validateSize(asset.size);
   const mimeType = documentMimeType(asset);
+  // Photos of documents are made smaller before they are sent (see shrinkPhoto). PDFs go as they are.
+  if (mimeType.startsWith("image/")) {
+    const smaller = await shrinkPhoto(asset.uri).catch(() => null);
+    if (smaller) return smaller;
+  }
+  validateSize(asset.size);
   const base64 = await new File(asset.uri).base64();
   if (!base64) throw new Error("The selected document could not be read.");
   return `data:${mimeType};base64,${base64}`;

@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { Platform } from "react-native";
-import { ApiError, apiRequest } from "../lib/api-client";
+import { ApiError, apiRequest, NetworkError, TimeoutError } from "../lib/api-client";
 import { unregisterVehiclePushToken } from "../lib/notifications";
 
 const SESSION_KEY = "airgo-vehicle-auth-session";
@@ -59,6 +59,31 @@ const emptyRegistration: RegistrationDraft = {
   vehiclePhoto: "",
   vehicle: { colour: "", make: "", plate: "" },
 };
+
+const APPLICATION_RETRY_MESSAGE =
+  "We couldn’t send your application. Check your internet connection and tap Submit for review again. Your details and documents are kept.";
+
+/**
+ * Sends a sign-up (it carries several photos, so it can take a while on a mobile connection). The
+ * server is woken first if it was asleep, so the upload doesn't spend its time waiting for it; the
+ * upload gets two minutes; and if the connection drops it is tried once more before giving up.
+ */
+async function sendApplication<T>(path: string, options: { method: "POST"; body: unknown; token?: string }): Promise<T> {
+  await apiRequest("version", { timeoutMs: 60_000 }).catch(() => undefined);
+  const send = () => apiRequest<T>(path, { ...options, timeoutMs: 120_000 });
+  try {
+    return await send();
+  } catch (error) {
+    if (error instanceof TimeoutError) throw new Error(APPLICATION_RETRY_MESSAGE);
+    if (!(error instanceof NetworkError)) throw error;
+  }
+  try {
+    return await send();
+  } catch (error) {
+    if (error instanceof NetworkError || error instanceof TimeoutError) throw new Error(APPLICATION_RETRY_MESSAGE);
+    throw error;
+  }
+}
 
 type LoginResponse = {
   token: string;
@@ -300,10 +325,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
         app: "vehicle",
     };
     try {
-      return await apiRequest<RegisterResponse>("auth/register", {
+      return await sendApplication<RegisterResponse>("auth/register", {
         method: "POST",
         body: registrationBody,
-        timeoutMs: 30_000,
       });
     } catch (error) {
       const payload = error instanceof ApiError && error.data && typeof error.data === "object"
@@ -349,11 +373,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
         : registration.business === "dispatch"
           ? "dispatcher"
           : "driver";
-      const enrolled = await apiRequest<EnrollmentResponse>("access/enroll", {
+      const enrolled = await sendApplication<EnrollmentResponse>("access/enroll", {
         method: "POST",
         token: authenticated.token,
         body: { ...registrationBody, role: enrollmentRole },
-        timeoutMs: 30_000,
       });
       return {
         message: enrolled.message,
