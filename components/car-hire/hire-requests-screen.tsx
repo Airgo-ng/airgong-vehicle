@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAuth } from "../../context/auth-context";
@@ -14,6 +14,10 @@ export function HireRequestsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [workingId, setWorkingId] = useState<string>();
   const [error, setError] = useState("");
+  // The price each box was last filled in with automatically. The 4-second refresh only fills a box
+  // again when the suggested price changes (e.g. the customer sends a new counter), and never while
+  // the owner is editing it, so clearing the box to type a new price works.
+  const prefilled = useRef<Record<string, string>>({});
 
   const load = useCallback(async (refresh = false, silent = false) => {
     if (!token || !user) return;
@@ -23,20 +27,28 @@ export function HireRequestsScreen() {
     try {
       const dashboard = await getCarHireDashboard(token, user);
       setRequests(dashboard.hireRequests);
-      setOffers((current) => {
-        const next = { ...current };
-        for (const req of dashboard.hireRequests) {
-          // If the customer sent a counter-bid, pre-fill with customer's counter offer
-          if (req.offerStatus === "Pending Partner" && req.offeredPrice > 0) {
-            if (!next[req.id] || next[req.id] === "0") {
-              next[req.id] = String(req.offeredPrice);
-            }
-          } else if (!next[req.id]) {
-            next[req.id] = String(req.counterPrice || req.estimatedPrice || "");
-          }
-        }
-        return next;
+      // Suggest the customer's counter-bid when there is one, otherwise the last price sent.
+      const changes = dashboard.hireRequests.flatMap((req) => {
+        const suggested = req.offerStatus === "Pending Partner" && req.offeredPrice > 0
+          ? String(req.offeredPrice)
+          : String(req.counterPrice || req.estimatedPrice || "");
+        const last = prefilled.current[req.id];
+        if (last === suggested) return []; // nothing new: leave the box exactly as the owner left it
+        prefilled.current[req.id] = suggested;
+        return [{ id: req.id, suggested, last }];
       });
+      if (changes.length) {
+        setOffers((current) => {
+          const next = { ...current };
+          for (const { id, suggested, last } of changes) {
+            const untouched = last === undefined
+              ? !next[id] || next[id] === "0"
+              : (next[id] || "") === (last === "0" ? "" : last);
+            if (untouched) next[id] = suggested === "0" ? "" : suggested;
+          }
+          return next;
+        });
+      }
     } catch (reason) {
       if (!silent) {
         setError(reason instanceof Error ? reason.message : "Could not load hire requests.");
