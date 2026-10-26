@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -24,6 +24,13 @@ export function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // After a few seconds of waiting, say why: the server may be waking up.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) return undefined;
+    const timer = setTimeout(() => setSlow(true), 6000);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [loading]);
   // Set when sign-in was refused because the email is not confirmed yet.
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
 
@@ -122,6 +129,7 @@ export function LoginScreen() {
           </Text>
         ) : null}
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        {loading && slow ? <Text style={styles.notice}>Still working. Airgo may be waking up, which can take up to a minute. Please keep the app open.</Text> : null}
         {unverifiedEmail ? (
           <EmailVerificationCard
             email={unverifiedEmail}

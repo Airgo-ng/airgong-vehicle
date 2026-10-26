@@ -3,12 +3,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "../context/auth-context";
 import { pickDocumentDataUrl } from "../lib/document-data-url";
+import { pickVehiclePhoto } from "../lib/profile-photo";
 import { driverApi, type DriverDocuments } from "../lib/driver-api";
 import { Ionicons } from "../lib/icons";
 import { FormField, FormNote, FormPage } from "./driver-form-ui";
 import { colors } from "./theme";
 
-type Picked = { license?: string; identity?: string };
+type Picked = { license?: string; identity?: string; vehicle?: string };
 
 export function DocumentsScreen() {
   const router = useRouter();
@@ -17,13 +18,15 @@ export function DocumentsScreen() {
   const [licenseNumber, setLicenseNumber] = useState("");
   const [picked, setPicked] = useState<Picked>({});
   const [saving, setSaving] = useState(false);
+  // Drivers employed by a car-hire owner drive the owner's car, so they add no vehicle photo of their own.
+  const [ownVehicle, setOwnVehicle] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
 
   useEffect(() => {
     if (!token) return;
     driverApi.profile(token).then((profile) => {
       const docs = profile.documents || { licenseNumber: "", licenseUrl: profile.driver.driversLicenseUrl || "", identityUrl: "" };
-      setDocuments(docs); setLicenseNumber(docs.licenseNumber);
+      setDocuments(docs); setLicenseNumber(docs.licenseNumber); setOwnVehicle(!profile.hireDriver);
     }).catch((reason) => setMessage({ tone: "error", text: reason instanceof Error ? reason.message : "Could not load your documents." }));
   }, [token]);
 
@@ -36,13 +39,22 @@ export function DocumentsScreen() {
     }
   };
 
-  const changed = Boolean(picked.license || picked.identity || (documents && licenseNumber !== documents.licenseNumber));
+  const chooseVehicle = async () => {
+    try {
+      const photo = await pickVehiclePhoto();
+      if (photo) setPicked((current) => ({ ...current, vehicle: photo.dataUrl }));
+    } catch (reason) {
+      setMessage({ tone: "error", text: reason instanceof Error ? reason.message : "Could not read that photo." });
+    }
+  };
+
+  const changed = Boolean(picked.license || picked.identity || picked.vehicle || (documents && licenseNumber !== documents.licenseNumber));
   const save = async () => {
     if (!token || !changed) return;
     setSaving(true); setMessage(null);
     try {
       const result = await driverApi.updateDocuments(token, {
-        licenseDataUrl: picked.license, identityDataUrl: picked.identity, licenseNumber: licenseNumber.trim(),
+        licenseDataUrl: picked.license, identityDataUrl: picked.identity, vehiclePhotoDataUrl: picked.vehicle, licenseNumber: licenseNumber.trim(),
       });
       setDocuments(result.documents); setPicked({});
       setMessage({ tone: "success", text: "Documents updated. Airgo may review them again." });
@@ -58,7 +70,8 @@ export function DocumentsScreen() {
       <FormField label="DRIVER'S LICENCE NUMBER" value={licenseNumber} onChangeText={setLicenseNumber} autoCapitalize="characters" />
       <DocumentRow title="Driver's licence" uploaded={Boolean(documents?.licenseUrl)} replaced={Boolean(picked.license)} onPick={() => void choose("license")} />
       <DocumentRow title="Valid ID (NIN, passport or voter's card)" uploaded={Boolean(documents?.identityUrl)} replaced={Boolean(picked.identity)} onPick={() => void choose("identity")} />
-      <FormNote>JPEG, PNG or PDF, up to 8 MB each.</FormNote>
+      {ownVehicle ? <DocumentRow title="Photo of your bike or car (number plate showing)" uploaded={Boolean(documents?.vehiclePhotoUrl)} replaced={Boolean(picked.vehicle)} onPick={() => void chooseVehicle()} /> : null}
+      <FormNote>JPEG, PNG or PDF, up to 8 MB each.{ownVehicle ? " Airgo checks the vehicle photo; customers only see your face photo." : ""}</FormNote>
       {message ? <FormNote tone={message.tone}>{message.text}</FormNote> : null}
     </FormPage>
   );

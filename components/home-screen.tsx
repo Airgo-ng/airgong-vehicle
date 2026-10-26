@@ -104,6 +104,17 @@ export function HomeScreen() {
 
   // Refresh every 10 seconds while the home screen is open, so new requests and passenger
   // counter-offers show up without the driver pulling to refresh.
+  // Partners who signed up before the vehicle photo was required: remind them to add it.
+  const [needsVehiclePhoto, setNeedsVehiclePhoto] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!token) return;
+      driverApi.profile(token)
+        .then((profile) => setNeedsVehiclePhoto(profile.documents?.vehiclePhotoUrl === "" && !profile.hireDriver))
+        .catch(() => undefined);
+    }, [token]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       void loadHome(true);
@@ -193,6 +204,13 @@ export function HomeScreen() {
 
         <View style={[styles.content, { paddingHorizontal: responsive.horizontal }]}>
           {error ? <View style={local.errorBanner}><Ionicons name="alert-circle-outline" size={18} color="#b42318" /><Text style={local.errorBannerText}>{error}</Text></View> : null}
+          {needsVehiclePhoto ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push("/documents")} style={local.vehiclePhotoBanner}>
+              <Ionicons name="camera-outline" size={18} color={colors.navy} />
+              <Text style={local.vehiclePhotoText}>Add a photo of your bike or car with the number plate showing. Airgo needs it to check your account.</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.navy} />
+            </Pressable>
+          ) : null}
 
           <Animated.View style={[styles.onlineCard, !isOnline && styles.offlineCard]}>
             <View style={[styles.onlineDot, !isOnline && styles.offlineDot]} />
@@ -262,6 +280,8 @@ function EmptyRequests({ message, title }: { message: string; title?: string }) 
 }
 
 const local = StyleSheet.create({
+  vehiclePhotoBanner: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12, padding: 12, borderRadius: 12, backgroundColor: "#eef0ff" },
+  vehiclePhotoText: { flex: 1, color: colors.navy, fontSize: 13, lineHeight: 18 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30, backgroundColor: colors.background },
   loading: { marginTop: 14, color: colors.muted },
   errorTitle: { marginTop: 14, color: colors.ink, fontSize: 20, fontWeight: "700" },

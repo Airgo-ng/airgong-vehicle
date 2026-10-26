@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { Platform } from "react-native";
-import { ApiError, apiRequest, NetworkError, TimeoutError } from "../lib/api-client";
+import { ApiError, apiRequest, NetworkError, TimeoutError, withServerWake } from "../lib/api-client";
 import { unregisterVehiclePushToken } from "../lib/notifications";
 import { clearDraft, loadDraft, saveDraft } from "../lib/registration-draft";
 
@@ -318,10 +318,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const response = await apiRequest<LoginResponse>("auth/login", {
+    const response = await withServerWake(() => apiRequest<LoginResponse>("auth/login", {
       method: "POST",
       body: { email, password, app: "vehicle" },
-    });
+    }));
     if (response.enrollmentRequired) {
       throw new ApiError(
         403,
@@ -442,10 +442,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [registration]);
 
   const requestPasswordReset = useCallback(async (email: string) => {
-    const response = await apiRequest<MessageResponse>("auth/forgot-password", {
+    const response = await withServerWake(() => apiRequest<MessageResponse>("auth/forgot-password", {
       method: "POST",
       body: { email: email.trim().toLowerCase(), app: "vehicle" },
-    });
+    }));
     return response.message;
   }, []);
 

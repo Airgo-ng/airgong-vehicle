@@ -149,7 +149,7 @@ export function AccountScreen() {
             <AccountRow icon="navigate-outline" label="Trip history" onPress={() => router.push("/(tabs)/history")} />
           </>
         )}
-        <AccountRow icon="shield-checkmark-outline" label="Documents" detail={profile?.documents?.licenseUrl || driver?.driversLicenseUrl ? "Uploaded" : "Not uploaded"} onPress={() => router.push("/documents")} last />
+        <AccountRow icon="shield-checkmark-outline" label="Documents" detail={profile?.documents?.vehiclePhotoUrl === "" && !profile.hireDriver ? "Vehicle photo missing" : profile?.documents?.licenseUrl || driver?.driversLicenseUrl ? "Uploaded" : "Not uploaded"} onPress={() => router.push("/documents")} last />
       </Section>
 
       <Section title="Account">

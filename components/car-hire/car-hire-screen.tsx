@@ -17,6 +17,9 @@ import {
   type CarHireDashboard,
   type HireCar,
 } from "../../lib/car-hire-api";
+import { apiRequest } from "../../lib/api-client";
+import { mediaUrl } from "../../lib/media-url";
+import { DriverAvatar } from "../driver-avatar";
 import { colors, styles } from "../theme";
 import { CarDetailScreen } from "./car-detail-screen";
 import { AddCarScreen } from "./add-car-screen";
@@ -65,10 +68,15 @@ export function CarHireScreen() {
   const [dashboard, setDashboard] = useState<CarHireDashboard | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [photo, setPhoto] = useState("");
   const load = useCallback(async (refresh = false) => {
     if (!token || !user) return;
     if (refresh) setRefreshing(true);
     setError("");
+    // The owner's profile photo (set on the Account tab) for the header; initials if there is none.
+    void apiRequest<{ user?: { profileImageUrl?: string } }>(`auth/profile/${encodeURIComponent(user.id)}`, { token })
+      .then((response) => setPhoto(mediaUrl(response.user?.profileImageUrl)))
+      .catch(() => undefined);
     try {
       setDashboard(await getCarHireDashboard(token, user));
     } catch (reason) {
@@ -120,11 +128,11 @@ export function CarHireScreen() {
             Airgo<Text style={styles.hireLogoAccent}>.ng</Text>
           </Text>
           <View style={styles.hireProfileRow}>
-            <View style={styles.hireAvatar} />
+            <DriverAvatar name={dashboard.partnerName} photo={photo} style={styles.hireAvatar} textStyle={{ color: colors.navy, fontSize: 28, fontWeight: "700" }} />
             <View>
               <Text style={styles.hireDriver}>{dashboard.partnerName}</Text>
               <Text style={styles.hireLocation}>
-                {dashboard.cars.length} cars · {dashboard.city}
+                {dashboard.cars.length} {dashboard.cars.length === 1 ? "car" : "cars"}{dashboard.city ? ` · ${dashboard.city}` : ""}
               </Text>
             </View>
           </View>

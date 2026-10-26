@@ -100,3 +100,25 @@ export async function apiRequest<T>(
     clearTimeout(timeout);
   }
 }
+
+/**
+ * For sign-in and other short calls made before the app is in use. Airgo's server sleeps when nobody
+ * has used it for a while and takes up to a minute to wake; a call made then (or over a weak mobile
+ * signal) can fail. If it does, this waits for the server to answer (up to a minute) and tries once more.
+ */
+export async function withServerWake<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (!(error instanceof NetworkError || error instanceof TimeoutError)) throw error;
+    await apiRequest("version", { timeoutMs: 60_000 }).catch(() => undefined);
+    try {
+      return await call();
+    } catch (retryError) {
+      if (retryError instanceof NetworkError || retryError instanceof TimeoutError) {
+        throw new NetworkError("Airgo didn't answer. Check that mobile data or Wi-Fi is working, then try again in a minute.");
+      }
+      throw retryError;
+    }
+  }
+}

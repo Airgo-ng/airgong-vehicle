@@ -148,7 +148,7 @@ export type DriverConversation = {
   lastMessage: { message?: string; text?: string; createdAt?: string };
 };
 
-export type DriverDocuments = { licenseNumber: string; licenseUrl: string; identityUrl: string };
+export type DriverDocuments = { licenseNumber: string; licenseUrl: string; identityUrl: string; vehiclePhotoUrl?: string };
 
 export type DriverProfile = {
   driver: DriverDashboard["driver"] & {
@@ -340,7 +340,7 @@ export const driverApi = {
     method: "PUT", token, body, timeoutMs: body.profileImage ? 45_000 : 15_000,
   }),
 
-  updateDocuments: (token: string, body: { licenseDataUrl?: string; identityDataUrl?: string; licenseNumber?: string }) =>
+  updateDocuments: (token: string, body: { licenseDataUrl?: string; identityDataUrl?: string; licenseNumber?: string; vehiclePhotoDataUrl?: string }) =>
     apiRequest<{ message: string; documents: DriverDocuments }>("driver/documents", { method: "PUT", token, body, timeoutMs: 45_000 }),
 
   offers: (token: string) =>
