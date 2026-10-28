@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   ActivityIndicator,
+  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -45,6 +46,9 @@ export function WalletScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [moving, setMoving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [showBonusHistory, setShowBonusHistory] = useState(false);
 
   const load = useCallback(async (refresh = false) => {
     if (!token) return;
@@ -76,6 +80,36 @@ export function WalletScreen() {
   const isInactive = balance <= minimum;
   const firstName = name.split(/\s+/)[0] || "Driver";
   const transactions = wallet?.transactions || [];
+  const bonusBalance = wallet?.bonus?.balance || 0;
+  const bonusTransactions = wallet?.bonus?.transactions || [];
+
+  // Bonus wallet → main wallet (all of it), after the driver confirms.
+  const moveBonus = () => {
+    if (!token || !bonusBalance || moving) return;
+    Alert.alert(
+      "Move bonus to main wallet?",
+      `${money(bonusBalance)} will be added to your main wallet and can be used for commissions.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Move",
+          onPress: async () => {
+            setMoving(true);
+            setError("");
+            try {
+              const result = await driverApi.moveBonus(token);
+              setNotice(result.message);
+              await load();
+            } catch (reason) {
+              setError(reason instanceof Error ? reason.message : "Could not move your bonus.");
+            } finally {
+              setMoving(false);
+            }
+          },
+        },
+      ],
+    );
+  };
 
   return (
     <View style={styles.walletPage}>
@@ -113,6 +147,45 @@ export function WalletScreen() {
               </Text>
             </View>
           </View>
+
+          {notice ? <View style={local.notice}><Ionicons name="checkmark-circle-outline" size={18} color={colors.green} /><Text style={local.noticeText}>{notice}</Text></View> : null}
+
+          {bonusBalance > 0 || bonusTransactions.length ? (
+            <View style={local.bonusCard}>
+              <View style={local.bonusTop}>
+                <View style={local.bonusIcon}><Ionicons name="pricetag-outline" size={18} color={colors.green} /></View>
+                <View style={local.bonusCopy}>
+                  <Text style={local.bonusLabel}>Bonus wallet</Text>
+                  <Text style={local.bonusAmount}>{money(bonusBalance)}</Text>
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !bonusBalance || moving }}
+                  disabled={!bonusBalance || moving}
+                  onPress={moveBonus}
+                  style={[local.moveButton, (!bonusBalance || moving) && local.moveButtonDisabled]}
+                >
+                  {moving ? <ActivityIndicator color={colors.white} size="small" /> : <Text style={local.moveText}>Move to main</Text>}
+                </TouchableOpacity>
+              </View>
+              <Text style={local.bonusHint}>
+                Bonuses from Airgo, like the welcome-offer share of a fare. Move them to your main wallet any time.
+              </Text>
+              {bonusTransactions.length ? (
+                <TouchableOpacity accessibilityRole="button" onPress={() => setShowBonusHistory((open) => !open)} style={local.historyToggle}>
+                  <Text style={local.historyToggleText}>{showBonusHistory ? "Hide bonus history" : "Show bonus history"}</Text>
+                  <Ionicons name="chevron-down" size={16} color={colors.navy} style={showBonusHistory ? local.chevronOpen : undefined} />
+                </TouchableOpacity>
+              ) : null}
+              {showBonusHistory ? (
+                <View style={local.bonusHistory}>
+                  {bonusTransactions.map((item, index) => (
+                    <Transaction key={item._id} item={item} last={index === bonusTransactions.length - 1} />
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
           {isInactive ? (
             <View style={styles.walletWarning}>
@@ -172,7 +245,9 @@ export function WalletScreen() {
 }
 
 function Transaction({ item, last }: { item: PrepaidWalletTransaction; last: boolean }) {
-  const credit = item.type === "topup" || item.type === "refund" || (item.type === "adjustment" && item.amount > 0);
+  // A move is a credit on the main wallet and a debit on the bonus wallet.
+  const credit = item.type === "topup" || item.type === "refund" || item.type === "bonus"
+    || (item.type === "transfer" && item.wallet !== "bonus") || (item.type === "adjustment" && item.amount > 0);
   const title = item.type === "topup"
     ? item.status === "failed" ? "Top up failed" : "Top up"
     : item.description || (item.type === "refund" ? "Refund · cancelled trip" : "Commission");
@@ -198,6 +273,22 @@ const local = StyleSheet.create({
   errorText: { flex: 1, color: "#b42318", fontSize: 13 },
   bulletText: { lineHeight: 20, paddingTop: 4 },
   transactionCopy: { flex: 1, marginRight: 12 },
+  notice: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 12, backgroundColor: "#e6f5ef" },
+  noticeText: { flex: 1, color: "#14532d", fontSize: 13 },
+  bonusCard: { backgroundColor: colors.white, borderRadius: 22, padding: 16, gap: 10, borderWidth: 1, borderColor: "#cfe9dc" },
+  bonusTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  bonusIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "#e6f5ef" },
+  bonusCopy: { flex: 1 },
+  bonusLabel: { color: colors.muted, fontSize: 13 },
+  bonusAmount: { color: colors.ink, fontSize: 24, fontWeight: "600", marginTop: 2 },
+  moveButton: { backgroundColor: colors.green, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, minWidth: 112, alignItems: "center" },
+  moveButtonDisabled: { opacity: 0.45 },
+  moveText: { color: colors.white, fontSize: 14, fontWeight: "600" },
+  bonusHint: { color: colors.muted, fontSize: 12.5, lineHeight: 18 },
+  historyToggle: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingVertical: 4 },
+  historyToggleText: { color: colors.navy, fontSize: 13, fontWeight: "600" },
+  chevronOpen: { transform: [{ rotate: "180deg" }] },
+  bonusHistory: { borderTopWidth: 1, borderTopColor: "#eef0f3" },
   empty: { alignItems: "center", padding: 28, borderRadius: 20, backgroundColor: colors.white },
   emptyCopy: { marginTop: 10, color: colors.muted, textAlign: "center", lineHeight: 20 },
 });

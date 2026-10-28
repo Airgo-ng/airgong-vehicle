@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { type PropsWithChildren, useEffect, useRef } from "react";
 import { useAuth } from "../context/auth-context";
+import { openUpdateFromNotification } from "./app-update/app-update-prompt";
 import { showIncomingCall } from "../lib/calls-api";
 import { registerVehiclePushToken } from "../lib/notifications";
 
@@ -13,6 +14,7 @@ function stringValue(value: unknown) {
 
 function openNotification(data: NotificationData, role?: string) {
   const type = stringValue(data.type);
+  if (openUpdateFromNotification(data)) return;
   if (type === "incoming_call" && stringValue(data.callId)) {
     showIncomingCall(stringValue(data.callId));
     return;
@@ -57,9 +59,16 @@ export function NotificationProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     const respond = (response: Notifications.NotificationResponse | null) => {
-      if (!response || status !== "authenticated") return;
+      if (!response) return;
       const id = response.notification.request.identifier;
       if (handledResponse.current === id) return;
+      // "Update available" works signed in or out; everything else needs a signed-in driver.
+      if (stringValue(response.notification.request.content.data?.type) === "app_update") {
+        handledResponse.current = id;
+        openUpdateFromNotification(response.notification.request.content.data ?? {});
+        return;
+      }
+      if (status !== "authenticated") return;
       handledResponse.current = id;
       openNotification(response.notification.request.content.data ?? {}, user?.role);
     };

@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../context/auth-context";
 import { AppLoading } from "../components/app-loading";
 import { NotificationProvider } from "../components/notification-provider";
+import { AppUpdatePrompt } from "../components/app-update/app-update-prompt";
 
 export default function RootLayout() {
   return (
@@ -20,6 +21,7 @@ export default function RootLayout() {
               }}
             />
           </AppLoading>
+          <AppUpdatePrompt />
         </NotificationProvider>
       </AuthProvider>
     </SafeAreaProvider>

@@ -41,6 +41,7 @@ import {
   Grid3X3,
   CalendarDays,
   Users,
+  Tag,
 } from "lucide-react-native";
 
 type IconName = string;
@@ -95,6 +96,7 @@ const iconMap: Record<string, ComponentType<LucideProps>> = {
   "home-outline": BuildingComplex,
   "calendar-outline": CalendarDays,
   "people-outline": Users,
+  "pricetag-outline": Tag,
 };
 
 export function Ionicons({ name, ...props }: Props) {

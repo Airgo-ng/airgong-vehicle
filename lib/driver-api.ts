@@ -33,6 +33,8 @@ export type DeliveryDetails = {
 export type DriverBooking = {
   ridePaymentMethod?: "Cash" | "Bank transfer";
   delivery?: DeliveryDetails;
+  /** Airgo welcome offer: collect `customerPays` from the customer; Airgo adds `discount` to the wallet after the trip. */
+  welcomeOffer?: { percent: number; discount: number; customerPays: number; status: "reserved" | "held" | "credited" | "withheld" | "released" };
   _id: string;
   rideRequestId?: string;
   itemName: string;
@@ -85,11 +87,15 @@ export type PrepaidWallet = {
   commissionRate?: number;
   minimumTopUp?: number;
   transactions?: PrepaidWalletTransaction[];
+  /** Bonus money from Airgo (welcome-offer shares). The driver moves it to the main wallet. */
+  bonus?: { balance: number; transactions: PrepaidWalletTransaction[] };
 };
 
 export type PrepaidWalletTransaction = {
   _id: string;
-  type: "topup" | "debit" | "refund" | "adjustment";
+  /** bonus: Airgo bonus added to the bonus wallet. transfer: bonus moved to the main wallet. */
+  type: "topup" | "debit" | "refund" | "adjustment" | "bonus" | "transfer";
+  wallet?: "main" | "bonus";
   amount: number;
   status: "pending" | "success" | "failed";
   description?: string;
@@ -358,6 +364,14 @@ export const driverApi = {
       method: "POST",
       token,
       body: { amount, method, callbackUrl },
+    }),
+
+  /** Moves bonus money to the main wallet; all of it when no amount is given. */
+  moveBonus: (token: string, amount?: number) =>
+    apiRequest<{ message: string; moved: number; balance: number; bonusBalance: number; isOnline: boolean }>("driver/wallet/bonus/move", {
+      method: "POST",
+      token,
+      body: amount ? { amount } : {},
     }),
 
   topUpStatus: (token: string, reference: string) =>

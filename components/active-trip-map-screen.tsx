@@ -97,6 +97,8 @@ export function ActiveTripMapScreen() {
   }, [trip?.pickupCoords?.coordinates]);
 
   const tripStarted = trip?.status === "Trip Started" || trip?.status === "Trip End Pending";
+  // Airgo welcome offer on this trip: the customer pays less and Airgo tops up the driver's wallet.
+  const offer = trip?.welcomeOffer && ["reserved", "held", "credited"].includes(trip.welcomeOffer.status) && trip.welcomeOffer.discount > 0 ? trip.welcomeOffer : null;
   const destination = useMemo<Coordinate | null>(() => {
     if (!tripStarted) return pickup;
     const coordinates = trip?.dropoffCoords?.coordinates;
@@ -367,6 +369,15 @@ export function ActiveTripMapScreen() {
           <Pressable accessibilityLabel="Message customer" onPress={() => router.push({ pathname: "/trip-chat", params: { bookingId: trip._id, title: trip.clientName || "Customer" } })} style={local.callButton}><Ionicons name="chatbubble-outline" size={19} color={colors.navy} /></Pressable>
           <Pressable accessibilityLabel="Call customer" onPress={() => startCall(trip._id, trip.clientName || "Customer")} style={[local.callButton, local.callGap]}><Ionicons name="call-outline" size={19} color={colors.navy} /></Pressable>
         </View>
+        {offer ? (
+          <View style={local.offer} accessibilityRole="summary">
+            <Ionicons name="pricetag-outline" size={20} color={colors.green} />
+            <Text style={local.offerText}>
+              <Text style={local.offerStrong}>Collect ₦{offer.customerPays.toLocaleString()} from the customer.</Text>
+              {` Airgo welcome offer (${offer.percent}% off): Airgo adds ₦${offer.discount.toLocaleString()} to your bonus wallet after the trip, so you still get the full ₦${(offer.customerPays + offer.discount).toLocaleString()}.`}
+            </Text>
+          </View>
+        ) : null}
         {trip.delivery ? (
           <View style={local.delivery}>
             <Text style={local.deliveryLabel}>DELIVER TO</Text>
@@ -401,6 +412,9 @@ function StatusView({ action, icon, loading = false, message, onAction, onBack }
 }
 
 const local = StyleSheet.create({
+  offer: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: "#E6F5EF" },
+  offerText: { flex: 1, color: "#1A1A18", fontSize: 13.5, lineHeight: 19 },
+  offerStrong: { fontWeight: "700" },
   delivery: { marginTop: 12, padding: 12, borderRadius: 14, backgroundColor: "#f4f4fb", gap: 4 },
   deliveryLabel: { color: colors.muted, fontSize: 11, fontWeight: "700", letterSpacing: 0.6 },
   deliveryRow: { flexDirection: "row", alignItems: "center", gap: 10 },
