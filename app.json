@@ -52,7 +52,7 @@
       "router": {},
       "googleMapsEnabled": false,
       "eas": {
-        "projectId": "450cdaf6-185d-4fa5-a4f7-43b2e0e03297"
+        "projectId": "d002f932-badb-4f64-9572-e22dbdd17804"
       }
     },
     "ios": {
@@ -60,6 +60,6 @@
         "NSMicrophoneUsageDescription": "Airgo Drive uses your microphone for in-app calls with your customers."
       }
     },
-    "owner": "vicupbro1"
+    "owner": "neww1"
   }
 }
