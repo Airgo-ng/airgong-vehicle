@@ -150,7 +150,8 @@ export function WalletScreen() {
 
           {notice ? <View style={local.notice}><Ionicons name="checkmark-circle-outline" size={18} color={colors.green} /><Text style={local.noticeText}>{notice}</Text></View> : null}
 
-          {bonusBalance > 0 || bonusTransactions.length ? (
+          {/* Always shown (₦0 until the first bonus) so drivers know where Airgo bonuses go. */}
+          {wallet?.bonus ? (
             <View style={local.bonusCard}>
               <View style={local.bonusTop}>
                 <View style={local.bonusIcon}><Ionicons name="pricetag-outline" size={18} color={colors.green} /></View>
@@ -169,7 +170,9 @@ export function WalletScreen() {
                 </TouchableOpacity>
               </View>
               <Text style={local.bonusHint}>
-                Bonuses from Airgo, like the welcome-offer share of a fare. Move them to your main wallet any time.
+                {bonusBalance > 0 || bonusTransactions.length
+                  ? "Bonuses from Airgo, like the welcome-offer share of a fare. Move them to your main wallet any time."
+                  : "No bonuses yet. When a customer rides with an Airgo welcome offer, Airgo pays its share of the fare here, and you can move it to your main wallet."}
               </Text>
               {bonusTransactions.length ? (
                 <TouchableOpacity accessibilityRole="button" onPress={() => setShowBonusHistory((open) => !open)} style={local.historyToggle}>
