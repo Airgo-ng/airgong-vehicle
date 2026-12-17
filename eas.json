@@ -16,7 +16,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://airgo-backend.onrender.com/api/",
+        "EXPO_PUBLIC_API_URL": "https://api.airgo.ng/api/",
         "EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN": "pk.eyJ1IjoiYWlyZ28iLCJhIjoiY211cHZ1YzJ0MDRxejJ4czlxZm9rYzRmYiJ9.vYjeUwwOc0RAdLlGggtmOQ"
       }
     },
@@ -28,7 +28,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://airgo-backend.onrender.com/api/",
+        "EXPO_PUBLIC_API_URL": "https://api.airgo.ng/api/",
         "EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN": "pk.eyJ1IjoiYWlyZ28iLCJhIjoiY211cHZ1YzJ0MDRxejJ4czlxZm9rYzRmYiJ9.vYjeUwwOc0RAdLlGggtmOQ"
       }
     }
